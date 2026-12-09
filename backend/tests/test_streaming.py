@@ -67,9 +67,31 @@ class FakeOpenAIClient:
 async def test_openai_compat_text_only():
     from providers.openai_compat import stream_openai_turn
     chunks = [_Chunk(_Delta(content="Hi")), _Chunk(_Delta(content=" there"))]
-    events = [e async for e in stream_openai_turn(FakeOpenAIClient(chunks), "m", [], [], "sys")]
+    client = FakeOpenAIClient(chunks)
+    events = [e async for e in stream_openai_turn(client, "m", [], [], "sys")]
+    kwargs = client.chat.completions.kwargs
+    assert kwargs["max_tokens"] == 4096
+    assert "max_completion_tokens" not in kwargs
     assert "".join(e["text"] for e in events if e["type"] == "text") == "Hi there"
     assert events[-1] == {"type": "_turn_complete", "tool_calls": [], "stop_reason": "stop"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model", ["gpt-4o", "gpt-6", "o3-mini"])
+async def test_openai_sends_max_completion_tokens(monkeypatch, model):
+    import openai
+
+    from providers.openai_provider import OpenAIProvider
+
+    client = FakeOpenAIClient([])
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda **kw: client)
+    provider = OpenAIProvider(access_token="k", model=model)
+    async for _ in provider.stream_turn([], [], "sys"):
+        pass
+
+    kwargs = client.chat.completions.kwargs
+    assert kwargs["max_completion_tokens"] == 16384
+    assert "max_tokens" not in kwargs
 
 
 @pytest.mark.asyncio
