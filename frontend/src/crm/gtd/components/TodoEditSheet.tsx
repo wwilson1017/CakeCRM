@@ -388,7 +388,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
               type="button"
               onClick={() => void save('done')}
               disabled={!title.trim() || busy}
-              className="mr-auto rounded-lg border border-green-600 px-4 py-2 text-sm font-heading text-green-700 hover:bg-green-50 disabled:opacity-40 dark:text-green-400 dark:hover:bg-green-950/30"
+              className="mr-auto rounded-lg border border-ck-green px-4 py-2 text-sm font-heading text-ck-green-text hover:bg-ck-green/10 disabled:opacity-40"
             >
               Done ✓
             </button>
