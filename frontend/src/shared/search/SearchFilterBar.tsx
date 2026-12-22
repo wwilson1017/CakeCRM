@@ -155,7 +155,7 @@ export default function SearchFilterBar({
               type="button"
               onClick={() => setShowFacets(o => !o)}
               aria-expanded={showFacets}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm border transition-colors shrink-0 ${
+              className={`${beside ? 'self-stretch ' : ''}inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm border transition-colors shrink-0 ${
                 activeFacetCount > 0
                   ? 'bg-brand text-white border-brand'
                   : 'bg-cream text-charcoal border-line hover:bg-sand'
