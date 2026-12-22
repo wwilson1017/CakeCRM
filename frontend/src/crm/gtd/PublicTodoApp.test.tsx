@@ -220,7 +220,7 @@ describe('the pages on the collection layer, in public mode (#234)', () => {
     await seed();
     await bootApp();
     await settle(TODO.title);
-    expect(host.querySelector('input[placeholder="Filter…"]'), 'the layer\'s search bar').not.toBeNull();
+    expect(host.querySelector('input[placeholder="Search list…"]'), 'the layer\'s search bar').not.toBeNull();
     expect(host.querySelector('table'), 'the layer\'s list view').not.toBeNull();
     expect(savedViewsMenu()).toBeNull();
   }, BOOT_TIMEOUT_MS);

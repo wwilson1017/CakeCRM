@@ -82,8 +82,10 @@ a quick-add composer. On the search page the box shows what you searched for. Qu
 project's "Add a next action" box clear only what was sent: text typed while an add is still
 saving stays, and an add that fails keeps your text and says why.
 
-"Today" always means today in the install's time zone, the one configured for the
-whole install, not the clock of the browser you are using. Today's Overdue and Due today
+Sorting a list: see todos/sorting.
+
+"Today" always means today in the install's time zone, not the
+clock of the browser you are using. Today's Overdue and Due today
 sections, the Today and Tomorrow labels on due dates, and words like "tomorrow" or "friday"
 typed into quick add all follow it. So does the no-login todo app. Someone working late in
 another time zone sees the same split as everyone else.

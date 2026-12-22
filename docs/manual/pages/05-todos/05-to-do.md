@@ -23,9 +23,11 @@ Starred next actions are pinned at the top. The rest are grouped under their con
 - Click the star to make it one of today's priorities.
 - Click the title to edit it: status, context, project, dates, repeat, tags and notes.
 
-## Filtering
+## Filtering and sorting
 
-Type in **Filter…** to narrow the list, and use **Filters** to pick a context.
+Type in **Search list…** to narrow the list, and use **Filters** to pick a context.
+
+**Sort** orders the todos inside each group by due date, newest, oldest or A–Z. Starred todos stay on top. Contexts, Waiting and Someday have the same dropdown, and each list remembers its own choice on that device.
 
 ## Renaming a context
 

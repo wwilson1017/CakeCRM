@@ -9,6 +9,7 @@ import { contextGroup, matchesContexts } from './contextFacet';
 import { useRowActions, useTodos } from './hooks';
 import { isTodoPublicMode } from './publicMode';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
+import { useTodoSort } from './TodoSort';
 import type { Todo } from './types';
 import { useTodoMeta } from './useTodoMeta';
 import { matchesFilter } from './util';
@@ -28,6 +29,7 @@ export function NextActionsPage() {
   const { todos, failed, reload } = useTodos(signal => listTodos({ status: 'next_action', all: true }, signal));
   const { toggleDone, toggleStar, after } = useRowActions(reload);
   const { projects, filters, refreshMeta } = useTodoMeta();
+  const { sorted, sortControl } = useTodoSort('next');
   const [search, setSearch] = useState('');
   const [contexts, setContexts] = useState<(string | number)[]>([]);
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
@@ -72,7 +74,7 @@ export function NextActionsPage() {
 
   const rows = (items: Todo[]) => (
     <div className="space-y-2">
-      {items.map(t => (
+      {sorted(items).map(t => (
         <TodoRow key={t.id} todo={t} onToggleDone={toggleDone}
                  onToggleStar={toggleStar} onEdit={setEditTodo} />
       ))}
@@ -96,7 +98,8 @@ export function NextActionsPage() {
       <SearchFilterBar
         query={search}
         onQueryChange={setSearch}
-        placeholder="Filter…"
+        placeholder="Search list…"
+        beside={sortControl}
         groups={[contextGroup(
           filters?.contexts ?? [],
           contexts,

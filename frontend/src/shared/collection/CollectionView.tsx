@@ -58,6 +58,7 @@ export default function CollectionView<T, C = unknown, P extends DragPolicy = 'i
   detail,
   toolbarExtras,
   searchPlaceholder,
+  beside,
   searchResetNonce,
   loading,
   savedViews: showSavedViews = true,
@@ -317,6 +318,7 @@ export default function CollectionView<T, C = unknown, P extends DragPolicy = 'i
         query={state.query}
         onQueryChange={state.setQuery}
         placeholder={searchPlaceholder ?? `Search ${noun}...`}
+        beside={beside}
         resetNonce={(searchResetNonce ?? 0) + applyNonce}
         groups={groups}
         extraFacets={panelExtras.length > 0 ? <>{panelExtras}</> : undefined}
