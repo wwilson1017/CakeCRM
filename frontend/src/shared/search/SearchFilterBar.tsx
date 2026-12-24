@@ -96,6 +96,9 @@ interface Props {
   /** Reset every filter this bar represents. Scope is the app's to define and document. */
   onClear: () => void;
 
+  /** One small control kept on the search box's own line at every width, phones included
+   *  (Todo GTD's Sort). */
+  beside?: ReactNode;
   /** Controls rendered at the end of the top row (CRM's owner segmented control). */
   trailing?: ReactNode;
 
@@ -121,6 +124,7 @@ export default function SearchFilterBar({
   active,
   activeFacetCount,
   onClear,
+  beside,
   trailing,
   resetNonce: externalResetNonce = 0,
 }: Props) {
@@ -136,31 +140,34 @@ export default function SearchFilterBar({
   return (
     <div className="mb-4 flex flex-col gap-2">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3">
-        <SearchInput
-          value={query}
-          onChange={onQueryChange}
-          placeholder={placeholder}
-          ariaLabel={searchLabel}
-          resetNonce={resetNonce}
-          className="md:flex-1 md:max-w-sm"
-        />
+        <div className={beside ? 'flex items-center gap-2 md:contents' : 'contents'}>
+          <SearchInput
+            value={query}
+            onChange={onQueryChange}
+            placeholder={placeholder}
+            ariaLabel={searchLabel}
+            resetNonce={resetNonce}
+            className={`md:flex-1 md:max-w-sm ${beside ? 'min-w-0 flex-1' : ''}`}
+          />
 
-        {hasPanel && (
-          <button
-            type="button"
-            onClick={() => setShowFacets(o => !o)}
-            aria-expanded={showFacets}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm border transition-colors shrink-0 ${
-              activeFacetCount > 0
-                ? 'bg-brand text-white border-brand'
-                : 'bg-cream text-charcoal border-line hover:bg-sand'
-            }`}
-          >
-            <IconFilter className="w-4 h-4" aria-hidden="true" />
-            Filters{activeFacetCount > 0 ? ` (${activeFacetCount})` : ''}
-            <IconChevron className={`w-3.5 h-3.5 transition-transform ${showFacets ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-        )}
+          {hasPanel && (
+            <button
+              type="button"
+              onClick={() => setShowFacets(o => !o)}
+              aria-expanded={showFacets}
+              className={`${beside ? 'self-stretch ' : ''}inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm border transition-colors shrink-0 ${
+                activeFacetCount > 0
+                  ? 'bg-brand text-white border-brand'
+                  : 'bg-cream text-charcoal border-line hover:bg-sand'
+              }`}
+            >
+              <IconFilter className="w-4 h-4" aria-hidden="true" />
+              <span className={beside ? 'sr-only md:not-sr-only' : ''}>Filters</span>{activeFacetCount > 0 ? ` (${activeFacetCount})` : ''}
+              <IconChevron className={`w-3.5 h-3.5 transition-transform ${showFacets ? 'rotate-180' : ''} ${beside ? 'max-md:hidden' : ''}`} aria-hidden="true" />
+            </button>
+          )}
+          {beside}
+        </div>
 
         {sort && (
           <SortControl

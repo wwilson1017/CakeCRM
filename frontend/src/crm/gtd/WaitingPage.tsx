@@ -7,6 +7,7 @@ import { todoSourceLabel } from './sourceLabel';
 import { TodoEditSheet } from './components/TodoEditSheet';
 import { useRowActions, useTodos } from './hooks';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
+import { useTodoSort } from './TodoSort';
 import type { Todo } from './types';
 import { useTodoMeta } from './useTodoMeta';
 import { formatAge, matchesFilter } from './util';
@@ -31,6 +32,7 @@ export function WaitingPage() {
   const reload = () => { r1(); r2(); };
   const { setStatus, after } = useRowActions(reload);
   const { projects, filters } = useTodoMeta();
+  const { sorted, sortControl } = useTodoSort('waiting');
   const [search, setSearch] = useState('');
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
 
@@ -51,7 +53,7 @@ export function WaitingPage() {
         <p className="text-sm text-muted">Nothing here.</p>
       ) : (
         <div className="space-y-2">
-          {items.map(t => (
+          {sorted(items).map(t => (
             <div key={t.id}
                  className="flex items-start gap-3 rounded-xl border border-line-faint bg-cream px-3 py-2.5">
               <button type="button" onClick={() => setEditTodo(t)} className="min-w-0 flex-1 text-left">
@@ -98,7 +100,8 @@ export function WaitingPage() {
       <SearchFilterBar
         query={search}
         onQueryChange={setSearch}
-        placeholder="Filter…"
+        placeholder="Search list…"
+        beside={sortControl}
         visibleCount={visible}
         totalCount={total}
         countNoun="item"

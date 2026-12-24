@@ -640,3 +640,7 @@
   `beforeinstallprompt` for lazy Settings (`appinstalled` clears it), but skips `/todo` and
   `/todo/...`, which have no card and keep Chrome's own banner. No service worker or offline
   mode was added, and `/capture` is unchanged.
+
+- **Sort on Contexts, To Do, Someday and Waiting** (`crm/gtd/TodoSort.tsx`, port of gtd-suite
+  `412cce1`). It orders the todos inside a page's groups, never the groups. The choice is kept
+  per list in localStorage; Default is the server's order and stores nothing.
