@@ -339,6 +339,39 @@ describe('the other two mark-done surfaces', () => {
     await clickAsync(undoFor('renew passport'));
     expect(updateTodoMock).toHaveBeenLastCalledWith(72, { status: 'waiting_for' });
   });
+
+  it('the edit sheet’s Done button saves the edits, completes the todo and queues the undo', async () => {
+    const item = todo({ id: 75, title: 'renew passport', status: 'waiting_for' });
+    updateTodoMock.mockResolvedValue({ ...item, status: 'done' });
+    const onClose = vi.fn();
+    await act(async () => {
+      root.render(
+        <>
+          <TodoEditSheet todo={item} projects={[]} contexts={[]} onClose={onClose} onSaved={() => {}} />
+          <UndoPill />
+        </>,
+      );
+    });
+
+    setValue(container.querySelector<HTMLInputElement>('#gtd-due')!, '2026-09-01');
+    await clickAsync(button('Done ✓'));
+
+    expect(updateTodoMock).toHaveBeenCalledTimes(1);
+    expect(updateTodoMock).toHaveBeenCalledWith(75, expect.objectContaining({ status: 'done', due_date: '2026-09-01' }));
+    expect(onClose).toHaveBeenCalled();
+    await clickAsync(undoFor('renew passport'));
+    expect(updateTodoMock).toHaveBeenLastCalledWith(75, { status: 'waiting_for' });
+  });
+
+  it('the edit sheet offers no Done button on a new or already done todo', async () => {
+    for (const item of [null, todo({ id: 76, status: 'done' })]) {
+      await act(async () => {
+        root.render(<TodoEditSheet todo={item} projects={[]} contexts={[]} onClose={() => {}} onSaved={() => {}} />);
+      });
+      expect(findButton('Cancel')).toBeTruthy();
+      expect(findButton('Done ✓')).toBeUndefined();
+    }
+  });
 });
 
 describe('a pending undo is invalidated by any later status write', () => {

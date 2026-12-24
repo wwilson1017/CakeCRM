@@ -41,7 +41,7 @@ Click the ✕ on a chip if it guessed wrong. The words go back into the title. E
 - **Tags** and **Notes** — anything else.
 - **Links** — a todo can point at a contact and a deal.
 
-Click a todo's title to open it and change any of these. For long notes, **Open larger** beside the box gives you a window-sized editor; Save puts the text back, Esc leaves it as it was.
+Click a todo's title to open it and change any of these. **Done ✓** at the bottom saves your changes and marks the todo done in one step. For long notes, **Open larger** beside the box gives you a window-sized editor; Save puts the text back, Esc leaves it as it was.
 
 ## Where a todo came from
 

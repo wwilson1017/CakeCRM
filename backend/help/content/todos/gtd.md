@@ -13,7 +13,7 @@ Every todo has exactly one:
 - **waiting_for** — blocked on somebody else. Note who, and since when.
 - **delegated** — handed off. Track the follow-up.
 - **someday_maybe** — not now.
-- **done**.
+- **done** — **Done ✓** on the edit sheet sets it and saves your edits.
 - **dropped** — abandoned: neither done nor open, and recoverable. A todo is never deleted;
   dropping is how one is removed.
 
@@ -106,9 +106,8 @@ the rest of the queue; on every other page it sits in the bottom-right corner. E
 **Undo?** button, and **Undo all** appears once there is more than one. Undo puts the todo
 back exactly as it was: its previous status, and for a filing its previous context too. An
 item put back in the inbox returns as the item being triaged. The block follows you across
-tabs, so you can complete something on Today and still undo it from the Inbox. After seven
-seconds the row disappears and the change stands; from then on, reopen the todo from the
-Done tab or edit it by hand.
+tabs, so you can complete something on Today and still undo it from the Inbox. After that,
+reopen the todo from the Done tab or edit it by hand.
 
 Undoing a completed **repeating** todo keeps the next occurrence its completion already
 created, so both copies are open afterwards, and the app says so.
