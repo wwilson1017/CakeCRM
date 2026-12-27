@@ -97,3 +97,4 @@ Populated by port PRs from here on.
 | Baker lookups in one step run side by side, changes wait for them, and a lookup that hangs times out | PR #5269 (`52b2c1851`) | #372 | — |
 | Bulk edits as one change-list approval card with batch Undo, for deal and todo fields | PR #5261 (`a0c03fe2e`) | #371 | — |
 | Todo GTD sort dropdown on Contexts, To Do, Someday and Waiting; `SearchFilterBar.beside` keeps it on the search box's line on phones | gtd-suite PR #129 (`412cce1`) | #411 | — |
+| Todo GTD: tappable web addresses under the notes, pull to refresh, quiet refresh on return | gtd-suite PR #93 (`dc3e271`), PR #97 (`4f7ba4f`), PR #136 (`414ca54`) | #412 | — |
