@@ -76,7 +76,8 @@ export function QuickAdd({ onAdded }: Props) {
 
   return (
     <div>
-      <form onSubmit={e => { e.preventDefault(); void submit(); }} className="flex gap-2">
+      <form data-hold-refresh={busy || !!input || undefined}
+            onSubmit={e => { e.preventDefault(); void submit(); }} className="flex gap-2">
         <input
           ref={inputRef}
           value={input}

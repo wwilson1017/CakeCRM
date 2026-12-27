@@ -180,6 +180,7 @@ export function InlineTitle({
     // body edits in a `<textarea>`, since a newline is the one keystroke it exists to accept.
     return commitsOnEnter ? (
       <input
+        data-hold-refresh
         ref={focusEnd}
         type="text"
         value={draft}

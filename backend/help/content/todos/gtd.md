@@ -66,6 +66,8 @@ Compact or Expanded card, and Delete: see todos/triage-card.
   status, in the order the Projects tab lists them, wrapping around at the ends. The left and
   right arrow keys do the same whenever you are not typing in a box.
 - **Links** — a todo can point at a contact and a deal.
+- **Notes** — tap a web address below the box in **Edit** or on the Expanded inbox card
+  to open it in a new tab.
 - **Added by** — a todo nobody typed into the app carries a small label saying where it came
   from: **Baker** (the assistant created it because someone asked), **Observer** (Baker noticed
   a commitment in a conversation and filed it in the inbox on its own), **Capture link** (it
@@ -76,19 +78,18 @@ Compact or Expanded card, and Delete: see todos/triage-card.
 
 ## The nine tabs
 
-Today, Inbox (with a live count), To Do, Projects, Waiting, Someday, Done, Review, and a
-search page across contexts. Each tab has its own filters; the shell carries a search box and
-a quick-add composer. On the search page the box shows what you searched for. Quick add and a
-project's "Add a next action" box clear only what was sent: text typed while an add is still
-saving stays, and an add that fails keeps your text and says why.
+Today, Inbox (with a live count), To Do, Projects, Waiting, Someday, Done, Review and Contexts.
+Each has its own filters. The header searches all todos and shows your query on the results page.
+Quick add and "Add a next action" keep text typed during a save and explain any failure.
 
-Sorting a list: see todos/sorting.
+On a touch screen, pull down from the top to refresh the list, counts and menus. Tap **Retry**
+if the list fails to load. Returning to the app refreshes quietly. Finish editing or close
+open menus first.
 
-"Today" always means today in the install's time zone, not the
-clock of the browser you are using. Today's Overdue and Due today
-sections, the Today and Tomorrow labels on due dates, and words like "tomorrow" or "friday"
-typed into quick add all follow it. So does the no-login todo app. Someone working late in
-another time zone sees the same split as everyone else.
+For sorting, see todos/sorting.
+
+The install's time zone sets the day for Today, due labels and quick add (including
+"tomorrow" and "friday"), even in the no-login app or when you travel.
 
 Someday, Done and Projects use the same filter bar as the Contacts, Companies and Todos lists:
 a search box that matches every word you type, a **Filters** button (Someday and Done filter by

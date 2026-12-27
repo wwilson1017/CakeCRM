@@ -8,6 +8,7 @@ import type { Todo, TodoProject, TodoStatus } from '../types';
 import { useListTz } from '../useTodoMeta';
 import { formatDay, parseTags } from '../util';
 import { nextActionCopyText, todoCopyText } from '../copyText';
+import { NoteLinks } from './NoteLinks';
 import { CopyButton } from './CopyButton';
 import { BigTextEditor } from '../../../shared/BigTextEditor';
 import { overflows } from '../../../shared/overflows';
@@ -192,6 +193,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
 
   return (
     <div
+      data-hold-refresh
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/40 p-0 sm:p-4"
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -242,6 +244,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
             <textarea id="gtd-notes" className={`${inputCls} min-h-20`} value={notes}
                       onClick={e => { if (overflows(e.currentTarget)) setNotesExpanded(true); }}
                       onChange={e => setNotes(e.target.value)} />
+            <NoteLinks notes={notes} />
             {/* #305: long notes open in a larger window, by this link or by a click into a
                 box that already holds more than it shows. */}
             <button type="button" className="mt-1 text-xs text-ck-accent-text hover:underline"

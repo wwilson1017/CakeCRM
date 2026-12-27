@@ -15,6 +15,9 @@ reached through **Edit**.
 with the **Triage card** choice at the bottom of the Inbox. The choice is saved on this
 device only, so a phone can stay Compact while a laptop is Expanded.
 
+Web addresses beginning with `https://`, `http://` or `www.` appear as links below **Notes**
+on the Expanded card and in **Edit**. Tap a link to open it in a new tab.
+
 ## Delete
 
 **Delete ✕**, beside **2 min — Done ✓** under the action choices, is for an item that isn't
