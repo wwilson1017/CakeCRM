@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BottomBar } from './components/BottomBar';
 import { ThisDevice } from './components/ThisDevice';
+import { PullToRefresh } from './components/PullToRefresh';
 import { QuickAdd } from './components/QuickAdd';
 import { UndoPill } from './components/UndoPill';
+import { refreshLists } from './hooks';
 import { isTodoPublicMode, todoPath } from './publicMode';
 import { TABS, type TodoTab } from './tabs';
 import { useTodoMeta } from './useTodoMeta';
@@ -60,6 +62,7 @@ export function TodoShell({ active, hideQuickAdd, inlineUndo, onAdded, children 
 
   const body = (
     <>
+      <PullToRefresh onRefresh={refreshLists} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-bold text-charcoal">Todos</h1>
@@ -134,14 +137,14 @@ export function TodoShell({ active, hideQuickAdd, inlineUndo, onAdded, children 
 
   if (isTodoPublicMode) {
     return (
-      <div className="min-h-screen bg-sand">
+      <div data-todo-shell className="min-h-screen bg-sand">
         {/* Side padding clears a landscape notch: this surface is served with
             `viewport-fit=cover` (#266), so the browser no longer insets it for us. */}
         <div className="mx-auto max-w-3xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(var(--ck-bottom-bar,0px)+2.5rem)] pt-6">{body}</div>
       </div>
     );
   }
-  return <div className="mx-auto max-w-3xl">{body}</div>;
+  return <div data-todo-shell className="mx-auto max-w-3xl">{body}</div>;
 }
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {

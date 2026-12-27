@@ -13,6 +13,12 @@ GTD, short for Getting Things Done, rests on one habit: get everything out of yo
 3. **Work from your lists.** [Today](03-today.md) shows what is due and starred. [To Do](05-to-do.md) shows next actions grouped by context.
 4. **Review weekly.** The [Review](08-done-and-review.md) tab shows what needs attention.
 
+## Refresh a list
+
+On a touch screen, pull down from the top of any GTD list and release to update the list, counts and menus. If the list fails to load, tap **Retry**.
+
+When you return to the app, it checks for changes quietly. If you're offline, you can still see the last list you loaded. Finish editing and close any open menus before refreshing.
+
 ## Quick add
 
 The **Add to inbox** box understands a few shortcuts. As you type, each one it recognises appears as a chip under the box.
@@ -42,6 +48,8 @@ Click the ✕ on a chip if it guessed wrong. The words go back into the title. E
 - **Links** — a todo can point at a contact and a deal.
 
 Click a todo's title to open it and change any of these. **Done ✓** at the bottom saves your changes and marks the todo done in one step. For long notes, **Open larger** beside the box gives you a window-sized editor; Save puts the text back, Esc leaves it as it was.
+
+Web addresses starting with `https://`, `http://` or `www.` appear below **Notes** as you type. Tap a link to open it in a new tab. Use **Save** to keep your edits.
 
 ## Where a todo came from
 

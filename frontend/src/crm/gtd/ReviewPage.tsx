@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getReviewStatus, listProjects, listTodos, markReviewDone, type ReviewStatus } from './api';
 import { RecordChip } from './components/RecordChip';
 import { SourceLabel } from './components/SourceLabel';
-import { useTodosChanged } from './hooks';
+import { useListLoad } from './hooks';
 import { STALE_DAYS } from './constants';
 import { todoPath } from './publicMode';
 import { LoadFailed, LoadingRows, TodoShell } from './TodoShell';
@@ -30,31 +30,31 @@ function daysAgo(n: number): string {
 export function ReviewPage() {
   const { filters } = useTodoMeta();
   const [data, setData] = useState<ReviewData | null>(null);
-  const [failed, setFailed] = useState(false);
   // The "review due" clock (#263). Loaded on its own so a failure here never hides the
-  // lists below; null while loading or after a failed read, which renders nothing.
+  // lists below; keep the previous hint if a refresh fails.
   const [review, setReview] = useState<ReviewStatus | null>(null);
   const [marking, setMarking] = useState(false);
   const [markFailed, setMarkFailed] = useState(false);
-  useEffect(() => { getReviewStatus().then(setReview).catch(() => setReview(null)); }, []);
+  const { invalidate } = useListLoad(getReviewStatus, setReview, null, true);
 
   const markDone = () => {
     setMarking(true);
     setMarkFailed(false);
     markReviewDone()
-      .then(setReview)
+      .then(result => { invalidate(); setReview(result); })
       .catch(() => setMarkFailed(true))
       .finally(() => setMarking(false));
   };
 
-  const load = () => {
-    Promise.all([
+  const { failed, reload: load } = useListLoad(
+    () => Promise.all([
       // Deferred next actions included (#261) — they still cover their project.
       listTodos({ status: 'next_action', limit: PAGE_LIMIT, include_deferred: true }),
       listTodos({ status: 'waiting_for', limit: PAGE_LIMIT }),
       listTodos({ status: 'delegated', limit: PAGE_LIMIT }),
       listProjects('active'),
-    ]).then(([next, waiting, delegated, activeProjects]) => {
+    ]),
+    ([next, waiting, delegated, activeProjects]) => {
       const stale = [...next, ...waiting, ...delegated]
         .filter(t => daysSince(t.updated_at) >= STALE_DAYS)
         .sort((a, b) => parseUTC(a.updated_at).getTime() - parseUTC(b.updated_at).getTime());
@@ -71,14 +71,8 @@ export function ReviewPage() {
           ? []
           : activeProjects.filter(p => !projectsWithNext.has(p.id)),
       });
-      setFailed(false);
-    }).catch(() => setFailed(true));
-  };
-  useEffect(load, []);
-  // Review owns its own fetch, so the undo broadcast has to be taken explicitly (#231).
-  // Without it, undoing a project's next action from here leaves that project listed
-  // under "no next action" until the page is remounted.
-  useTodosChanged(load);
+    },
+  );
 
   // A todo parked on a bring-back date (#261) is not stale — it was put away on purpose.
   // Its next action still covers its project, which is why `load` fetches it at all.
@@ -113,7 +107,7 @@ export function ReviewPage() {
               Last review {daysAgo(review.days_since_review ?? 0)}.
             </span>
           )}
-          <button type="button" onClick={markDone} disabled={marking}
+          <button type="button" onClick={markDone} disabled={marking} data-hold-refresh={marking || undefined}
                   className="rounded-lg border border-line-faint bg-cream px-3 py-1 text-sm text-charcoal transition hover:border-brand/50 disabled:opacity-60">
             {marking ? 'Saving…' : 'Mark review done'}
           </button>

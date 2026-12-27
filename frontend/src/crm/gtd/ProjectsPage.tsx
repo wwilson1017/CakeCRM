@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CollectionView, useCollectionState } from '../../shared/collection';
 import { createProject, listProjects, listTodos } from './api';
 import { projectsCollectionConfig } from './collectionConfig';
@@ -6,7 +6,7 @@ import { ProjectCard } from './components/ProjectCard';
 import { PROJECT_STATUSES, PROJECT_STATUS_META } from './constants';
 import { updateProjectStatus } from './projectActions';
 import { isTodoPublicMode } from './publicMode';
-import { useTodosChanged } from './hooks';
+import { useListLoad } from './hooks';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
 import type { TodoProject, TodoProjectStatus } from './types';
 import { refreshMeta } from './useTodoMeta';
@@ -28,33 +28,26 @@ export function ProjectsPage() {
   const [status, setStatus] = useState<TodoProjectStatus>('active');
   const [projects, setProjects] = useState<TodoProject[] | null>(null);
   const [projectsWithNext, setProjectsWithNext] = useState<Set<number>>(new Set());
-  const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
 
-  const load = (s: TodoProjectStatus) => {
-    // Next actions ride along so the stalled warning measures the GTD thing ("no next
-    // action"), not open_count — someday/waiting items keep open_count > 0 on a
-    // project that is still stalled.
-    Promise.all([listProjects(s), listTodos({ status: 'next_action', limit: PAGE_LIMIT, include_deferred: true })])
-      .then(([p, next]) => {
-        setProjects(p);
-        // A full window can't prove absence — mark every project as having a next
-        // action so no card is falsely flagged stalled. Deferred next actions count (#261): a
-    // project whose next step is scheduled to come back is not stalled.
-        setProjectsWithNext(next.length >= PAGE_LIMIT
-          ? new Set(p.map(x => x.id))
-          : new Set(next.map(t => t.project_id).filter((id): id is number => id !== null)));
-        setFailed(false);
-      })
-      .catch(() => setFailed(true));
-  };
-  useEffect(() => { load(status); }, [status]);
-  // The stalled-project warning reads next actions, so an undo that reopens (or
-  // re-completes) one has to refetch here too (#231) — this page owns its own fetch.
-  useTodosChanged(() => load(status));
+  const { failed, reload } = useListLoad(
+    () => Promise.all([
+      listProjects(status),
+      listTodos({ status: 'next_action', limit: PAGE_LIMIT, include_deferred: true }),
+    ]),
+    ([p, next]) => {
+      setProjects(p);
+      // Deferred next actions count (#261). A full window cannot prove absence,
+      // so suppress the stalled warning in that case.
+      setProjectsWithNext(next.length >= PAGE_LIMIT
+        ? new Set(p.map(x => x.id))
+        : new Set(next.map(t => t.project_id).filter((id): id is number => id !== null)));
+    },
+    status,
+  );
 
   const add = async () => {
     if (!name.trim()) return;
@@ -62,7 +55,7 @@ export function ProjectsPage() {
     try {
       await createProject({ name: name.trim(), notes });
       setName(''); setNotes(''); setShowForm(false);
-      load(status);
+      reload();
       void refreshMeta();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Create failed');
@@ -72,7 +65,7 @@ export function ProjectsPage() {
   const closeOut = async (p: TodoProject) => {
     const reopening = p.status === 'completed' || p.status === 'dropped';
     if (await updateProjectStatus(p.id, reopening ? 'active' : 'completed')) {
-      load(status);
+      reload();
       void refreshMeta();
     }
   };
@@ -82,7 +75,7 @@ export function ProjectsPage() {
   const state = useCollectionState(projectsCollectionConfig, items);
 
   return (
-    <TodoShell active="projects" onAdded={() => load(status)}>
+    <TodoShell active="projects" onAdded={reload}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {PROJECT_STATUSES.map(s => (
@@ -141,7 +134,7 @@ export function ProjectsPage() {
         </form>
       )}
 
-      {failed && <LoadFailed retry={() => load(status)} />}
+      {failed && <LoadFailed retry={reload} />}
       {!failed && projects === null && <LoadingRows />}
       {!failed && projects !== null && projects.length === 0 && (
         <EmptyState

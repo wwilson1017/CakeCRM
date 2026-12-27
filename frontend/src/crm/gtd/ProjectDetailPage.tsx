@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../core/api/client';
 import { toast } from '../../shared/toast';
@@ -7,13 +7,14 @@ import { InlineTitle } from './components/InlineTitle';
 import { TodoEditSheet } from './components/TodoEditSheet';
 import { TodoRow } from './components/TodoRow';
 import { PROJECT_STATUSES, PROJECT_STATUS_META } from './constants';
-import { useRowActions, useTodosChanged } from './hooks';
+import { useListLoad, useRowActions } from './hooks';
 import { updateProjectStatus } from './projectActions';
 import { isTypingTarget, projectNeighbours } from './projectNav';
 import { todoPath } from './publicMode';
 import { LoadFailed, LoadingRows, TodoShell } from './TodoShell';
 import type { Todo, TodoProject, TodoProjectStatus } from './types';
 import { refreshMeta, useTodoMeta } from './useTodoMeta';
+import { isNewer } from './util';
 
 const GROUPS: { title: string; match: (t: Todo) => boolean }[] = [
   { title: 'Next actions', match: t => t.status === 'next_action' },
@@ -48,7 +49,6 @@ function ProjectDetail({ projectId }: { projectId: number }) {
   const navigate = useNavigate();
   const [project, setProject] = useState<TodoProject | null>(null);
   const [todos, setTodos] = useState<Todo[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [newAction, setNewAction] = useState('');
   const newActionEdits = useRef(0);
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
@@ -85,29 +85,21 @@ function ProjectDetail({ projectId }: { projectId: number }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [prevId, nextId, sheetOpen, navigate]);
 
-  const [loadSeq, setLoadSeq] = useState(0);
-  const reload = useCallback(() => { setLoadSeq(s => s + 1); }, []);
-  // This page fetches its own project + todos rather than going through `useTodos`, so it
-  // subscribes to the undo broadcast itself (#231).
-  useTodosChanged(reload);
-
-  useEffect(() => {
-    let cancelled = false;
-    const ctl = new AbortController();
-    Promise.all([
+  const { failed, reload } = useListLoad(
+    signal => Promise.all([
       listProjects(),
-      // A project's own page shows its deferred todos too (#261), each saying when it
-      // comes back — this is a record view, not a working list.
-      listTodos({ project: String(projectId), all: true, include_deferred: true }, ctl.signal),
-    ]).then(([allProjects, items]) => {
-      if (cancelled) return;
-      const p = allProjects.find(x => x.id === projectId) ?? null;
-      setProject(p);
+      // The project record includes deferred todos (#261).
+      listTodos({ project: String(projectId), all: true, include_deferred: true }, signal),
+    ]),
+    ([allProjects, items]) => {
+      const p = allProjects.find(x => x.id === projectId);
+      if (!p) throw new Error('Project missing');
+      // Keep a newer inline save while still accepting the todo list.
+      setProject(cur => cur && isNewer(cur.updated_at, p.updated_at) ? cur : p);
       setTodos(items);
-      setFailed(!p);
-    }).catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; ctl.abort(); };
-  }, [projectId, loadSeq]);
+    },
+    projectId,
+  );
 
   const { toggleDone, toggleStar, after } = useRowActions(reload);
 
@@ -305,6 +297,7 @@ function ProjectDetail({ projectId }: { projectId: number }) {
               className={inputCls}
               placeholder="Add a next action…"
               aria-label="Add a next action"
+              data-hold-refresh={!!newAction || undefined}
               value={newAction}
               onChange={e => { newActionEdits.current += 1; setNewAction(e.target.value); }}
             />

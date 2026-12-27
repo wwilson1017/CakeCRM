@@ -16,6 +16,21 @@ export function parseUTC(iso: string): Date {
   return new Date(hasZone ? trimmed : trimmed + 'Z');
 }
 
+const subMs = (iso: string): number => {
+  const frac = /\.(\d+)/.exec(iso);
+  return frac ? Number(frac[1].slice(3, 6).padEnd(3, '0')) : 0;
+};
+
+/** Compare updated_at as instants. A millisecond tie needs the remaining
+ *  microseconds of the Postgres timestamp, including on the triage card
+ *  where treating a newer version as an echo would discard a saved edit. */
+export const isNewer = (a: string, b: string): boolean => {
+  const na = parseUTC(a).getTime();
+  const nb = parseUTC(b).getTime();
+  if (Number.isNaN(na) || Number.isNaN(nb)) return false;
+  return na !== nb ? na > nb : subMs(a) > subMs(b);
+};
+
 /**
  * YYYY-MM-DD "today" in the INSTALL's timezone (`tz`, from the filters payload) — the
  * same day the server's `today_view` buckets due dates in, whatever zone this browser

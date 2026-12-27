@@ -29,6 +29,7 @@ If the whole thing takes two minutes or less, just do it and press **2 min — D
 - **Due date** — only for a real deadline.
 - **Bring back on** — hides the todo until that day, then shows it on Today.
 - **Notes** and **Tags** — on the Expanded card only. Notes hold links, numbers, anything you will want when you do it; tags are comma-separated, like `errand, quick`, and the ones you already use show below the box. On the Compact card, any notes the item already has show under its title, and **Edit** reaches both.
+- Tap a web address below **Notes** to open it in a new tab. On the Compact card, open **Edit** to reach the links.
 - **Edit** opens the full editor, once any note, date or tags you just changed have saved.
 
 The card is **Compact** by default, so it fits on a phone screen. The **Triage card** choice at the bottom of the Inbox switches this device to **Expanded**, which adds notes, tags and the project's purpose and outcome to the card.

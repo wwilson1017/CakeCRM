@@ -5,12 +5,12 @@ import { RecordChip } from './components/RecordChip';
 import { SourceLabel } from './components/SourceLabel';
 import { todoSourceLabel } from './sourceLabel';
 import { TodoEditSheet } from './components/TodoEditSheet';
-import { useRowActions, useTodos } from './hooks';
+import { useListLoad, useRowActions } from './hooks';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
 import { useTodoSort } from './TodoSort';
 import type { Todo } from './types';
 import { useTodoMeta } from './useTodoMeta';
-import { formatAge, matchesFilter } from './util';
+import { formatAge, isNewer, matchesFilter } from './util';
 
 /**
  * Waiting-for + delegated, each row carrying its context and its age — the number
@@ -25,19 +25,34 @@ import { formatAge, matchesFilter } from './util';
  * primitive.
  */
 export function WaitingPage() {
-  const { todos: waiting, failed: f1, reload: r1 } =
-    useTodos(signal => listTodos({ status: 'waiting_for', all: true }, signal));
-  const { todos: delegated, failed: f2, reload: r2 } =
-    useTodos(signal => listTodos({ status: 'delegated', all: true }, signal));
-  const reload = () => { r1(); r2(); };
+  // A move between sections must appear in one render, even if an edit
+  // starts between the two responses and we have to discard both.
+  const [lists, setLists] = useState<[Todo[], Todo[]] | null>(null);
+  const { failed, reload } = useListLoad(
+    signal => Promise.all([
+      listTodos({ status: 'waiting_for', all: true }, signal),
+      listTodos({ status: 'delegated', all: true }, signal),
+    ]),
+    ([waiting, delegated]) => {
+      // A move can also commit between the two server reads. Keep only the
+      // newer version of any id returned by both, preserving each list's order.
+      const latest = new Map(waiting.map(t => [t.id, t]));
+      for (const t of delegated) {
+        const other = latest.get(t.id);
+        if (!other || isNewer(t.updated_at, other.updated_at)) latest.set(t.id, t);
+      }
+      const current = (t: Todo) => latest.get(t.id) === t;
+      setLists([waiting.filter(current), delegated.filter(current)]);
+    },
+  );
+  const [waiting, delegated] = lists ?? [null, null];
   const { setStatus, after } = useRowActions(reload);
   const { projects, filters } = useTodoMeta();
   const { sorted, sortControl } = useTodoSort('waiting');
   const [search, setSearch] = useState('');
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
 
-  const failed = f1 || f2;
-  const loading = waiting === null || delegated === null;
+  const loading = lists === null;
 
   const memoWaiting = useMemo(
     () => (waiting ?? []).filter(t => matchesFilter(t, search)), [waiting, search]);

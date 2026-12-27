@@ -5,10 +5,9 @@
 // flashing empty on each switch: cached meta renders instantly, a background refetch
 // follows, and every mutation calls refreshMeta() to keep the inbox badge honest.
 //
-// The blueprint keys this cache by signed-in user because CAKE is multi-user.
-// CakeCRM is single-user (and the public todo surface has no user at all), so there
-// is nothing to key on and the owner machinery is deliberately not ported.
+// Both mounts share the same install-wide list, so there is no list id to key on.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { editing, saveRevision } from './refreshGuard';
 import { getFilters, listProjects } from './api';
 import type { TodoFilters, TodoProject } from './types';
 
@@ -22,53 +21,52 @@ const EMPTY: TodoMeta = { filters: null, projects: [], loaded: false };
 let cache: TodoMeta = EMPTY;
 const listeners = new Set<(m: TodoMeta) => void>();
 let inflight: Promise<void> | null = null;
-// At most one follow-up fetch chained behind `inflight` — see refreshMeta.
 let queued: Promise<void> | null = null;
+let sequence = 0;
+let accepted = 0;
 
-async function fetchMeta(): Promise<void> {
+async function fetchMeta(yields: boolean): Promise<void> {
+  const id = ++sequence;
+  const revision = saveRevision();
   try {
     const [filters, projects] = await Promise.all([getFilters(), listProjects()]);
+    if (id <= accepted || (yields && (revision !== saveRevision() || editing()))) return;
+    accepted = id;
     cache = { filters, projects, loaded: true };
     listeners.forEach(l => l(cache));
   } catch {
-    // stale-while-revalidate: keep the last good snapshot on a failed refresh
+    // Keep the last good snapshot on a failed refresh.
   }
 }
 
-function startFetch(): Promise<void> {
-  const p: Promise<void> = fetchMeta().then(() => {
+function startFetch(yields = false): Promise<void> {
+  const p = fetchMeta(yields).then(() => {
     if (inflight === p) inflight = null;
   });
   inflight = p;
   return p;
 }
 
-/**
- * Module-level so mutation helpers (hooks.ts) can revalidate without a component
- * handle.
- *
- * A refresh asked for WHILE one is in flight does NOT join it. Every caller is a
- * mutation saying "something changed just now", and the running fetch may already
- * have read its half of the data before that write committed — `getFilters()` and
- * `listProjects()` resolve independently, so the slower one decides when the pair
- * commits. Joining it can therefore install a snapshot that predates the change: a
- * project created mid-fetch stays missing from the dropdown that TriageCard tells the
- * user to pick from, and the select can hold a project_id with no matching option. So
- * chain exactly ONE follow-up — a burst of mutations collapses into a single extra
- * fetch rather than one per call.
- */
-export function refreshMeta(): Promise<void> {
-  if (inflight) {
-    if (!queued) {
-      queued = inflight.then(() => { queued = null; return startFetch(); });
-    }
-    return queued;
+// A running pair may already have read one half before the write committed.
+// Coalesce same-turn follow-ups, without waiting behind a possibly stuck read.
+// A pull or return always starts its own pair and cannot cancel a queued write reload.
+export function refreshMeta(reason?: 'pull' | 'return'): Promise<void> {
+  if (reason) return startFetch(true);
+  if (!inflight) return startFetch();
+  if (!queued) {
+    const next: Promise<void> = Promise.resolve().then(() => {
+      if (queued !== next) return;
+      queued = null;
+      return startFetch();
+    });
+    queued = next;
   }
-  return startFetch();
+  return queued;
 }
 
 /** Test seam: reset the module cache between cases. */
 export function __resetTodoMeta(): void {
+  accepted = sequence;
   cache = EMPTY;
   inflight = null;
   queued = null;

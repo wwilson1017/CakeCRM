@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from '../../shared/toast';
 import { listTodos } from './api';
@@ -6,7 +6,7 @@ import { ContextRename } from './components/ContextRename';
 import { TodoEditSheet } from './components/TodoEditSheet';
 import { TodoRow } from './components/TodoRow';
 import { STATUS_META, TODO_STATUS_ORDER } from './constants';
-import { useRowActions, useTodosChanged } from './hooks';
+import { useRowActions, useTodos } from './hooks';
 import { isTodoPublicMode } from './publicMode';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
 import { useTodoSort } from './TodoSort';
@@ -27,39 +27,26 @@ export function SearchPage() {
   const [searchParams] = useSearchParams();
   const query = (searchParams.get('q') || '').trim();
   const [context, setContext] = useState('');
-  const [todos, setTodos] = useState<Todo[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
   const { projects, filters, refreshMeta } = useTodoMeta();
   const { sorted, sortControl } = useTodoSort('contexts');
 
-  const [loadSeq, setLoadSeq] = useState(0);
-  const reload = useCallback(() => { setLoadSeq(s => s + 1); }, []);
-  // This page fetches its own list rather than going through `useTodos`, so it subscribes
-  // to the undo broadcast itself (#231).
-  useTodosChanged(reload);
-
-  useEffect(() => {
-    let cancelled = false;
-    const ctl = new AbortController();
-    const fetchAll = query
-      ? listTodos({ search: query, limit: 500 })
-      : Promise.all(OPEN_STATUSES.map(s => listTodos({ status: s, all: true }, ctl.signal)))
-          .then(lists => lists.flat());
-    fetchAll
-      .then(results => {
-        if (cancelled) return;
-        setTodos(results);
-        setFailed(false);
-      })
-      .catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; ctl.abort(); };
-  }, [query, loadSeq]);
+  const { todos, failed, reload } = useTodos(signal => query
+    ? listTodos({ search: query, limit: 500 }, signal)
+    : Promise.all(OPEN_STATUSES.map(status => listTodos({ status, all: true }, signal)))
+        .then(lists => lists.flat()), query);
 
   const { toggleDone, toggleStar, after } = useRowActions(reload);
 
   // Rename a context across every todo (#280). The no-login web app has no rename route.
   const knownContexts = filters?.contexts ?? [];
+  // A local rename selects the new name before it reaches the menu. Clear
+  // only a selection that used to be present and has since disappeared.
+  const [previous, setPrevious] = useState(filters);
+  if (filters !== previous) {
+    setPrevious(filters);
+    if (filters && previous?.contexts.includes(context) && !knownContexts.includes(context)) setContext('');
+  }
   const canRename = (c: string) => !isTodoPublicMode && knownContexts.includes(c);
   const renamed = (from: string, to: string) => {
     if (context === from) setContext(to);

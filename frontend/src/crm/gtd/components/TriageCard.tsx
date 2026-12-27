@@ -4,9 +4,10 @@ import { toast } from '../../../shared/toast';
 import { createProject, updateTodo } from '../api';
 import type { Todo, TodoProject, TodoStatus } from '../types';
 import { todoSourceLabel } from '../sourceLabel';
-import { parseTags } from '../util';
+import { isNewer, parseTags } from '../util';
 import { useTriageLayout } from '../triageLayout';
 import { dropUndo, queueUndo } from '../undoQueue';
+import { NoteLinks } from './NoteLinks';
 import { InlineTitle } from './InlineTitle';
 import { SourceLabel } from './SourceLabel';
 import { RecordChip } from './RecordChip';
@@ -124,29 +125,6 @@ function useSerialCommit<T>(send: () => Promise<T>): () => Promise<T> {
   }, []);
 }
 
-const subMs = (iso: string): number => {
-  const frac = /\.(\d+)/.exec(iso);
-  return frac ? Number(frac[1].slice(3, 6).padEnd(3, '0')) : 0;
-};
-
-/**
- * Is row version `a` strictly newer than `b`?
- *
- * Every todo write bumps `updated_at` (`service._apply_todo_update_cur`), so this orders
- * every view of the record the card can be handed. Two commits inside the same millisecond
- * would compare equal on `Date.parse` alone — and equal means "reject", which would drop the
- * newer row and leave the card on the older one for good — so the tie falls to the
- * microseconds `Date.parse` discarded.
- *
- * An unparseable value is never newer: a deliberate floor, not a live path.
- */
-const isNewer = (a: string, b: string): boolean => {
-  const na = Date.parse(a);
-  const nb = Date.parse(b);
-  if (Number.isNaN(na) || Number.isNaN(nb)) return false;
-  return na !== nb ? na > nb : subMs(a) > subMs(b);
-};
-
 /**
  * Everything about this card that a WRITE can move, in one reducer.
  *
@@ -246,6 +224,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
   const compact = useTriageLayout()[0] === 'compact';
   const gap = compact ? 'mt-3' : 'mt-5';
   const [busy, setBusy] = useState(false);
+  const [spent, setSpent] = useState(false);
   const [error, setError] = useState('');
   const [destination, setDestination] = useState<TodoStatus>('next_action');
   // null = the picker is showing; a string = the inline create input is.
@@ -528,6 +507,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
         // then already re-spawned — repeating todo). If the reload fails the card
         // stays disabled, which is the intended trade-off: the page renders its own
         // retry banner, so there is a way back.
+        setSpent(true);
         onProcessed();
       } else {
         setBusy(false);
@@ -626,7 +606,13 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
   };
 
   return (
-    <div className="rounded-xl border border-line bg-cream p-4 sm:p-5 shadow-sm">
+    <div
+      data-spent={spent || undefined}
+      data-hold-refresh={locked || newContext !== null || newProject !== null
+        || notesDraft !== row.notes || !tagsClean(tagsDraft, row)
+        || pendingDue !== null || pendingBack !== null || dueFocused || backFocused || undefined}
+      className="rounded-xl border border-line bg-cream p-4 sm:p-5 shadow-sm"
+    >
       <div className="flex items-start justify-between gap-3">
         <InlineTitle
           title={pendingTitle ?? row.title}
@@ -882,6 +868,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
         {!compact && <>
           <span className={`${fieldCls} mt-3`}>Notes</span>
           <textarea
+            data-triage-notes
             value={notesDraft}
             disabled={locked}
             onChange={e => apply({ type: 'notes-draft', value: e.target.value })}
@@ -890,6 +877,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
             className={`${inputCls} block min-h-16 w-full`}
             aria-label="Notes"
           />
+          <NoteLinks notes={notesDraft} />
           {/* Tags while clarifying, comma-separated as in the Edit sheet, with the tags already
               in use one tap away. Saved on blur or on a pick, non-resolving. */}
           <span className={`${fieldCls} mt-3`}>Tags</span>

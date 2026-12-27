@@ -230,10 +230,7 @@
   current triage card — clearing the filter bar, and re-keying the card with `focusSeq`
   so a spent card is never reused. A completion made from triage restores `inbox` too,
   so it gets the same promotion — the focus keys on where the revert lands, not on the
-  kind. Pages that own their own fetch (Search, Projects, Project
-  detail, Review) subscribe with `useTodosChanged`; everything on `useTodos` gets it
-  free. **A new GTD list page that does not go through `useTodos` must call
-  `useTodosChanged(reload)`**, or an undo clicked while standing on it leaves it stale.
+  kind. Every GTD list uses `useTodos` or `useListLoad` to receive the undo broadcast.
   Rows are stamped with the session token they were queued under and a row from another
   session is neither shown nor reverted, because `AuthContext` adopts a token another tab
   broadcasts with no reload. The flow is described to users in the
@@ -644,3 +641,14 @@
 - **Sort on Contexts, To Do, Someday and Waiting** (`crm/gtd/TodoSort.tsx`, port of gtd-suite
   `412cce1`). It orders the todos inside a page's groups, never the groups. The choice is kept
   per list in localStorage; Default is the server's order and stores nothing.
+
+- **Notes and list refresh** (gtd-suite port). `NoteLinks` reads the live text in the Save/Cancel
+  sheet and the expanded Inbox card. `TodoShell` installs touch, focus, visibility and pageshow
+  listeners on both mounts. Return events share a two-second throttle. Each list listener returns
+  its own promise so a pull waits only for the reads it started, for at most ten seconds.
+  A successful refresh supersedes earlier reads. Undo, key changes and mutation reloads cancel
+  older sweeps immediately. Waiting and Delegated share one load. The review clock refreshes
+  separately and ignores undo. Shared counts and menus use the latest successful response.
+  `refreshGuard.ts` checks for edits and menus at dispatch and on receipt, and tracks writes
+  through both API clients. Mark draft controls with `data-hold-refresh` even after blur.
+  A filed card carries `data-spent` so a failed reload can recover despite its locked fields.
