@@ -35,7 +35,6 @@ export function editing() {
     && (!globalThis.CSS?.supports('selector(select:open)') || el.matches(':open'))) return true;
   // Scope permanent controls to Todo. The surrounding CRM can have its own
   // textareas. The Inbox notes box marks its drafts on the card instead.
-  const holds = '[data-hold-refresh], [data-todo-shell] textarea:not([data-triage-notes]), '
-    + '[data-todo-shell] [aria-expanded="true"]';
+  const holds = '[data-hold-refresh], [data-todo-shell] textarea:not([data-triage-notes])';
   return [...document.querySelectorAll(holds)].some(e => !spent(e));
 }

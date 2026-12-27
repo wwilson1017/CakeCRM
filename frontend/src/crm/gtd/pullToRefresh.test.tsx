@@ -141,16 +141,25 @@ describe('refresh on return', () => {
     expect(container.textContent).toBe(before);
   });
 
-  it('leaves an open filter menu alone even if a pull fails, and still applies undo', async () => {
+  it('still refreshes with the Filters panel open, and leaves it open', async () => {
     await show(<NextActionsPage />);
-    let fail!: (error: Error) => void;
-    api.listTodos.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
-    await pull(150);
     const filters = container.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
     await act(async () => filters.click());
-    await act(async () => fail(new Error('offline')));
     expect(filters.getAttribute('aria-expanded')).toBe('true');
-    expect(container.textContent).not.toContain('Retry');
+
+    api.listTodos.mockResolvedValueOnce([
+      { id: 1, title: 'From the phone', tags: [], context: '', status: 'next_action' },
+    ]);
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(container.textContent).toContain('From the phone');
+
+    api.listTodos.mockResolvedValueOnce([
+      { id: 1, title: 'From a pull', tags: [], context: '', status: 'next_action' },
+    ]);
+    await pull(150);
+    expect(container.textContent).toContain('From a pull');
+    expect(filters.isConnected && filters.getAttribute('aria-expanded')).toBe('true');
+
     api.listTodos.mockResolvedValueOnce([
       { id: 1, title: 'Restored', tags: [], context: '', status: 'next_action' },
     ]);
