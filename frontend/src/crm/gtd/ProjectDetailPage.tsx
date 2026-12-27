@@ -85,6 +85,8 @@ function ProjectDetail({ projectId }: { projectId: number }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [prevId, nextId, sheetOpen, navigate]);
 
+  // Deleted elsewhere: a quiet refresh says so too, since nothing here can be saved any more.
+  const [gone, setGone] = useState(false);
   const { failed, reload } = useListLoad(
     signal => Promise.all([
       listProjects(),
@@ -93,7 +95,11 @@ function ProjectDetail({ projectId }: { projectId: number }) {
     ]),
     ([allProjects, items]) => {
       const p = allProjects.find(x => x.id === projectId);
-      if (!p) throw new Error('Project missing');
+      setGone(!p);
+      if (!p) {
+        setProject(null);
+        return;
+      }
       // Keep a newer inline save while still accepting the todo list.
       setProject(cur => cur && isNewer(cur.updated_at, p.updated_at) ? cur : p);
       setTodos(items);
@@ -189,8 +195,8 @@ function ProjectDetail({ projectId }: { projectId: number }) {
           </div>
         )}
       </div>
-      {failed && <div className="mt-3"><LoadFailed retry={reload} /></div>}
-      {!failed && (project === null || todos === null) && <LoadingRows />}
+      {(failed || gone) && <div className="mt-3"><LoadFailed retry={reload} /></div>}
+      {!failed && !gone && (project === null || todos === null) && <LoadingRows />}
       {project && todos && (
         <>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">

@@ -115,6 +115,7 @@ function MoreMenu({ active }: { active: TodoTab }) {
         // tap outside the panel closes it first.
         <div
           id={panelId}
+          data-hold-refresh
           className="fixed inset-x-2 bottom-[calc(var(--ck-bottom-bar,3.5rem)+0.5rem)] rounded-xl border border-line bg-cream p-1.5 shadow-lg"
         >
           {MORE_TABS.map(item => {

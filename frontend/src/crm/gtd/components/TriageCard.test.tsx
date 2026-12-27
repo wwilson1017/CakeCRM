@@ -1367,3 +1367,14 @@ describe('compact triage', () => {
     expect(onEdit.mock.calls[0][0].notes).toBe('Call before noon');
   });
 });
+
+describe('a context renamed on another device', () => {
+  it('takes the new name even though a rename leaves updated_at alone', async () => {
+    const at = nextStamp();
+    render({ context: '@calls', updated_at: at });
+    render({ context: '@phone', updated_at: at });
+    click(button('Edit'));
+    await settle();
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ context: '@phone' }));
+  });
+});

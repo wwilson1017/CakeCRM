@@ -594,3 +594,15 @@ describe('ProjectDetailPage — add a next action (#292)', () => {
     expect(addBox().value).toBe('');
   });
 });
+
+describe('a project deleted on another device', () => {
+  it('goes from the page on a quiet refresh, instead of staying editable', async () => {
+    await render();
+    expect(nameTrigger()).not.toBeNull();
+    listProjectsMock.mockResolvedValue([]);
+    await act(async () => { await refreshLists(true); });
+    expect(nameTrigger()).toBeNull();
+    expect(container.querySelector('input[placeholder^="Add a next action"]')).toBeNull();
+    expect([...container.querySelectorAll('button')].some(b => b.textContent === 'Retry')).toBe(true);
+  });
+});

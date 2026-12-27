@@ -180,7 +180,11 @@ const tagsText = (tags: string[]): string => tags.join(', ');
 const tagsClean = (draft: string, row: Todo): boolean => tagsText(parseTags(draft)) === tagsText(row.tags);
 
 function adopt(s: CardState, r: Todo): CardState {
-  if (!isNewer(r.updated_at, s.row.updated_at)) return s;
+  if (!isNewer(r.updated_at, s.row.updated_at)) {
+    // Renaming a context leaves `updated_at` alone, so the same version can carry a new name.
+    return r.updated_at === s.row.updated_at && r.context !== s.row.context
+      ? { ...s, row: { ...s.row, context: r.context } } : s;
+  }
   return {
     ...s,
     row: r,
