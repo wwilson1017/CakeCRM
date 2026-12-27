@@ -181,9 +181,12 @@ const tagsClean = (draft: string, row: Todo): boolean => tagsText(parseTags(draf
 
 function adopt(s: CardState, r: Todo): CardState {
   if (!isNewer(r.updated_at, s.row.updated_at)) {
-    // Renaming a context leaves `updated_at` alone, so the same version can carry a new name.
-    return r.updated_at === s.row.updated_at && r.context !== s.row.context
-      ? { ...s, row: { ...s.row, context: r.context } } : s;
+    // Renaming a context or deleting a project leaves `updated_at` alone, so the same
+    // version can carry a new context or project.
+    const { context, project_id, project_name } = r;
+    return r.updated_at === s.row.updated_at
+      && (context !== s.row.context || project_id !== s.row.project_id || project_name !== s.row.project_name)
+      ? { ...s, row: { ...s.row, context, project_id, project_name } } : s;
   }
   return {
     ...s,

@@ -1368,13 +1368,14 @@ describe('compact triage', () => {
   });
 });
 
-describe('a context renamed on another device', () => {
-  it('takes the new name even though a rename leaves updated_at alone', async () => {
+describe('a context renamed or a project deleted on another device', () => {
+  it('reaches the Edit sheet even though neither moves updated_at', async () => {
     const at = nextStamp();
-    render({ context: '@calls', updated_at: at });
-    render({ context: '@phone', updated_at: at });
+    render({ context: '@calls', project_id: 3, project_name: 'Kitchen remodel', updated_at: at });
+    render({ context: '@phone', project_id: null, project_name: null, updated_at: at });
     click(button('Edit'));
     await settle();
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ context: '@phone' }));
+    expect(onEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ context: '@phone', project_id: null, project_name: null }));
   });
 });
