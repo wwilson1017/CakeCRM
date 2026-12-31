@@ -601,6 +601,8 @@ export interface CollectionViewProps<T, C = unknown, P extends DragPolicy = 'ind
    *  clear-all and the drag gate. */
   toolbarExtras?: ReactNode;
   searchPlaceholder?: string;
+  /** Kept on the search box's line at every width: see `SearchFilterBar.beside`. */
+  beside?: ReactNode;
   /**
    * Bump to empty the search box on a PROGRAMMATIC clear. Needed because `SearchInput` adopts
    * an external value only when it CHANGES: a page that clears while `state.query` is already

@@ -51,7 +51,7 @@ import { ReviewPage } from './ReviewPage';
 import { TriageCard } from './components/TriageCard';
 import { TodoEditSheet } from './components/TodoEditSheet';
 import { UndoPill } from './components/UndoPill';
-import { resetInboxFocus, undoOne, useInboxFocus, useRowActions, useTodosChanged } from './hooks';
+import { resetInboxFocus, undoOne, useInboxFocus, useRowActions, useListRefresh } from './hooks';
 import { _resetForTesting as resetToasts, getToasts, subscribeToasts } from '../../shared/toast';
 import type { Todo } from './types';
 import { UNDO_WINDOW_MS, queueUndo, resetUndoQueue } from './undoQueue';
@@ -295,7 +295,7 @@ describe('the other two mark-done surfaces', () => {
   // drives the actual button can see. Both were mutation-checked: removing either
   // line leaves every other suite in this app green.
 
-  it('Inbox triage’s “Took 2 minutes — Done ✓” queues a row that undoes back to inbox', async () => {
+  it('Inbox triage’s “2 min — Done ✓” queues a row that undoes back to inbox', async () => {
     const item = todo({ id: 71, title: 'dentist', status: 'inbox' });
     updateTodoMock.mockResolvedValue({ ...item, status: 'done' });
     await act(async () => {
@@ -308,7 +308,7 @@ describe('the other two mark-done surfaces', () => {
       );
     });
 
-    await clickAsync(button('Took 2 minutes — Done ✓'));
+    await clickAsync(button('2 min — Done ✓'));
 
     expect(updateTodoMock).toHaveBeenCalledWith(71, { status: 'done' });
     expect(rows()).toHaveLength(1);
@@ -338,6 +338,39 @@ describe('the other two mark-done surfaces', () => {
     expect(rows()).toHaveLength(1);
     await clickAsync(undoFor('renew passport'));
     expect(updateTodoMock).toHaveBeenLastCalledWith(72, { status: 'waiting_for' });
+  });
+
+  it('the edit sheet’s Done button saves the edits, completes the todo and queues the undo', async () => {
+    const item = todo({ id: 75, title: 'renew passport', status: 'waiting_for' });
+    updateTodoMock.mockResolvedValue({ ...item, status: 'done' });
+    const onClose = vi.fn();
+    await act(async () => {
+      root.render(
+        <>
+          <TodoEditSheet todo={item} projects={[]} contexts={[]} onClose={onClose} onSaved={() => {}} />
+          <UndoPill />
+        </>,
+      );
+    });
+
+    setValue(container.querySelector<HTMLInputElement>('#gtd-due')!, '2026-09-01');
+    await clickAsync(button('Done ✓'));
+
+    expect(updateTodoMock).toHaveBeenCalledTimes(1);
+    expect(updateTodoMock).toHaveBeenCalledWith(75, expect.objectContaining({ status: 'done', due_date: '2026-09-01' }));
+    expect(onClose).toHaveBeenCalled();
+    await clickAsync(undoFor('renew passport'));
+    expect(updateTodoMock).toHaveBeenLastCalledWith(75, { status: 'waiting_for' });
+  });
+
+  it('the edit sheet offers no Done button on a new or already done todo', async () => {
+    for (const item of [null, todo({ id: 76, status: 'done' })]) {
+      await act(async () => {
+        root.render(<TodoEditSheet todo={item} projects={[]} contexts={[]} onClose={() => {}} onSaved={() => {}} />);
+      });
+      expect(findButton('Cancel')).toBeTruthy();
+      expect(findButton('Done ✓')).toBeUndefined();
+    }
   });
 });
 
@@ -461,7 +494,7 @@ describe('settle-stage fixes', () => {
  *  ProjectDetailPage have. Undo must reach it even though it never saw the
  *  completion, which is the whole point of the broadcast. */
 function BroadcastHarness({ onReload }: { onReload: () => void }) {
-  useTodosChanged(onReload);
+  useListRefresh(onReload, true);
   // TodoShell owns the real toast stack; this stands in for it so the failure
   // path's message is asserted where a user would actually read it.
   const toasts = useToasts();
@@ -836,7 +869,7 @@ describe('a later context choice and a pending row (#2925, Codex stage 2)', () =
 
 describe('review-stage additions (#231)', () => {
   it('re-focuses the triage card for ANY undo that lands an item back in the inbox', async () => {
-    // "Took 2 minutes — Done ✓" completes straight from triage, so its undo restores
+    // "2 min — Done ✓" completes straight from triage, so its undo restores
     // 'inbox' exactly as a filing's does. Keying the focus on the kind left that item
     // wherever `items[0]` put it; keying it on where the revert lands does not.
     const seen: number[] = [];
@@ -909,7 +942,7 @@ describe('triage Delete undo', () => {
   it('labels deletion and restores the prior status', async () => {
     const item = todo({ status: 'inbox', title: 'Old idea' });
     await act(async () => { root.render(<TriageHarness item={item} contexts={[]} />); });
-    await clickAsync(button('Delete'));
+    await clickAsync(button('Delete ✕'));
     expect(updateTodoMock).toHaveBeenLastCalledWith(item.id, { status: 'dropped' });
     expect(headerCount()).toBe('1 deleted');
     expect(rows()[0].textContent).toContain('Deleted');
@@ -921,7 +954,7 @@ describe('triage Delete undo', () => {
 
   it('reports a failed deletion undo accurately', async () => {
     await act(async () => { root.render(<TriageHarness item={todo({ status: 'inbox' })} contexts={[]} />); });
-    await clickAsync(button('Delete'));
+    await clickAsync(button('Delete ✕'));
     updateTodoMock.mockRejectedValueOnce(new Error('offline'));
     const undo = container.querySelector<HTMLButtonElement>('[aria-label^="Undo deleting"]')!;
     await clickAsync(undo);

@@ -8,6 +8,7 @@ import type { Todo, TodoProject, TodoStatus } from '../types';
 import { useListTz } from '../useTodoMeta';
 import { formatDay, parseTags } from '../util';
 import { nextActionCopyText, todoCopyText } from '../copyText';
+import { NoteLinks } from './NoteLinks';
 import { CopyButton } from './CopyButton';
 import { BigTextEditor } from '../../../shared/BigTextEditor';
 import { overflows } from '../../../shared/overflows';
@@ -101,7 +102,8 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
   const isEvery = repeat === 'every' || repeat.startsWith('every:');
   const effectiveRepeat = isEvery ? `every:${everyN || '1'}` : repeat;
 
-  const save = async () => {
+  /** `to` is the status written: the Status field's, or 'done' from the Done button. */
+  const save = async (to: TodoStatus = status) => {
     if (!title.trim() || busy) return;
     setBusy(true);
     setError('');
@@ -110,7 +112,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
       notes,
       context: context.trim(),
       tags: parseTags(tags),
-      status,
+      status: to,
       star,
       due_date: due || '',
       repeat: effectiveRepeat,
@@ -135,7 +137,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
         // save that sets done AND edits the repeat rule completed under the NEW rule, and
         // stamping the old one makes undo's duplicate-occurrence warning wrong in both
         // directions.
-        if (status === 'done' && todo.status !== 'done') {
+        if (to === 'done' && todo.status !== 'done') {
           queueUndo({ ...todo, repeat: effectiveRepeat });
         }
         // This sheet FILES an inbox item too. `TriageCard`'s Edit button opens it on the
@@ -144,7 +146,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
         // on one of the two routes out of the inbox makes the affordance silently
         // conditional. `todo` still holds the pre-write status and context, which is what
         // undo restores.
-        else if (todo.status === 'inbox' && status !== 'inbox' && context.trim()) {
+        else if (todo.status === 'inbox' && to !== 'inbox' && context.trim()) {
           queueUndo(todo, 'filed');
         }
         // A pending row is invalidated by a write that MOVES the todo off where the queued
@@ -161,7 +163,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
         // context here is a later decision that must retire the offer, where the very same
         // edit leaves a mark-done row (which puts back only the status) perfectly valid.
         else if (
-          status !== todo.status
+          to !== todo.status
           || (hasPendingFiling(todo.id) && context.trim() !== todo.context)
         ) {
           dropUndo(todo.id);
@@ -191,6 +193,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
 
   return (
     <div
+      data-hold-refresh
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal/40 p-0 sm:p-4"
       onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -241,6 +244,7 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
             <textarea id="gtd-notes" className={`${inputCls} min-h-20`} value={notes}
                       onClick={e => { if (overflows(e.currentTarget)) setNotesExpanded(true); }}
                       onChange={e => setNotes(e.target.value)} />
+            <NoteLinks notes={notes} />
             {/* #305: long notes open in a larger window, by this link or by a click into a
                 box that already holds more than it shows. */}
             <button type="button" className="mt-1 text-xs text-ck-accent-text hover:underline"
@@ -381,6 +385,17 @@ export function TodoEditSheet({ todo, defaults, projects, contexts, onClose, onS
 
         {/* No Delete (#299): a todo is never deleted — set the status to Dropped. */}
         <div className="mt-5 flex items-center justify-end gap-3">
+          {/* Saves the edits too, so nothing typed here is lost. */}
+          {todo && todo.status !== 'done' && (
+            <button
+              type="button"
+              onClick={() => void save('done')}
+              disabled={!title.trim() || busy}
+              className="mr-auto rounded-lg border border-ck-green px-4 py-2 text-sm font-heading text-ck-green-text hover:bg-ck-green/10 disabled:opacity-40"
+            >
+              Done ✓
+            </button>
+          )}
           <div className="flex gap-2">
             <button type="button" onClick={onClose}
                     className="rounded-lg border border-line bg-cream px-4 py-2 text-sm font-heading text-charcoal hover:bg-sand">

@@ -4,9 +4,10 @@ import { toast } from '../../../shared/toast';
 import { createProject, updateTodo } from '../api';
 import type { Todo, TodoProject, TodoStatus } from '../types';
 import { todoSourceLabel } from '../sourceLabel';
-import { parseTags } from '../util';
+import { isNewer, parseTags } from '../util';
 import { useTriageLayout } from '../triageLayout';
 import { dropUndo, queueUndo } from '../undoQueue';
+import { NoteLinks } from './NoteLinks';
 import { InlineTitle } from './InlineTitle';
 import { SourceLabel } from './SourceLabel';
 import { RecordChip } from './RecordChip';
@@ -124,29 +125,6 @@ function useSerialCommit<T>(send: () => Promise<T>): () => Promise<T> {
   }, []);
 }
 
-const subMs = (iso: string): number => {
-  const frac = /\.(\d+)/.exec(iso);
-  return frac ? Number(frac[1].slice(3, 6).padEnd(3, '0')) : 0;
-};
-
-/**
- * Is row version `a` strictly newer than `b`?
- *
- * Every todo write bumps `updated_at` (`service._apply_todo_update_cur`), so this orders
- * every view of the record the card can be handed. Two commits inside the same millisecond
- * would compare equal on `Date.parse` alone — and equal means "reject", which would drop the
- * newer row and leave the card on the older one for good — so the tie falls to the
- * microseconds `Date.parse` discarded.
- *
- * An unparseable value is never newer: a deliberate floor, not a live path.
- */
-const isNewer = (a: string, b: string): boolean => {
-  const na = Date.parse(a);
-  const nb = Date.parse(b);
-  if (Number.isNaN(na) || Number.isNaN(nb)) return false;
-  return na !== nb ? na > nb : subMs(a) > subMs(b);
-};
-
 /**
  * Everything about this card that a WRITE can move, in one reducer.
  *
@@ -202,7 +180,14 @@ const tagsText = (tags: string[]): string => tags.join(', ');
 const tagsClean = (draft: string, row: Todo): boolean => tagsText(parseTags(draft)) === tagsText(row.tags);
 
 function adopt(s: CardState, r: Todo): CardState {
-  if (!isNewer(r.updated_at, s.row.updated_at)) return s;
+  if (!isNewer(r.updated_at, s.row.updated_at)) {
+    // Renaming a context or deleting a project leaves `updated_at` alone, so the same
+    // version can carry a new context or project.
+    const { context, project_id, project_name } = r;
+    return r.updated_at === s.row.updated_at
+      && (context !== s.row.context || project_id !== s.row.project_id || project_name !== s.row.project_name)
+      ? { ...s, row: { ...s.row, context, project_id, project_name } } : s;
+  }
   return {
     ...s,
     row: r,
@@ -246,6 +231,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
   const compact = useTriageLayout()[0] === 'compact';
   const gap = compact ? 'mt-3' : 'mt-5';
   const [busy, setBusy] = useState(false);
+  const [spent, setSpent] = useState(false);
   const [error, setError] = useState('');
   const [destination, setDestination] = useState<TodoStatus>('next_action');
   // null = the picker is showing; a string = the inline create input is.
@@ -528,6 +514,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
         // then already re-spawned — repeating todo). If the reload fails the card
         // stays disabled, which is the intended trade-off: the page renders its own
         // retry banner, so there is a way back.
+        setSpent(true);
         onProcessed();
       } else {
         setBusy(false);
@@ -626,7 +613,13 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
   };
 
   return (
-    <div className="rounded-xl border border-line bg-cream p-4 sm:p-5 shadow-sm">
+    <div
+      data-spent={spent || undefined}
+      data-hold-refresh={locked || newContext !== null || newProject !== null
+        || notesDraft !== row.notes || !tagsClean(tagsDraft, row)
+        || pendingDue !== null || pendingBack !== null || dueFocused || backFocused || undefined}
+      className="rounded-xl border border-line bg-cream p-4 sm:p-5 shadow-sm"
+    >
       <div className="flex items-start justify-between gap-3">
         <InlineTitle
           title={pendingTitle ?? row.title}
@@ -681,15 +674,29 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
             );
           })}
         </div>
-        <button
-          type="button"
-          disabled={locked}
-          onClick={() => void patch({ status: 'done' }, true)}
-          title="It took under 2 minutes — done"
-          className="mt-2 rounded-lg border border-green-600 px-3 py-1.5 text-sm font-heading text-green-700 disabled:opacity-50 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/30"
-        >
-          Took 2 minutes — Done ✓
-        </button>
+        {/* The two ways out of the inbox that need no context. Delete is for an item that never
+            belonged on the list: it archives it (status 'dropped'), and the Done page's Dropped
+            tab is where it can be brought back from. Nothing is ever hard-deleted. */}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => void patch({ status: 'done' }, true)}
+            title="It took 2 minutes or less — done"
+            className="rounded-lg border border-green-600 px-3 py-1.5 text-sm font-heading text-green-700 disabled:opacity-50 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/30"
+          >
+            2 min — Done ✓
+          </button>
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => void patch({ status: 'dropped' }, true)}
+            title="Not needed — delete it"
+            className="rounded-lg border border-ck-accent px-3 py-1.5 text-sm font-heading text-ck-accent-text disabled:opacity-50 hover:bg-ck-accent/10"
+          >
+            Delete ✕
+          </button>
+        </div>
       </div>
 
       {/* Step 2 — optional enrichment. Nothing here leaves the inbox. */}
@@ -841,22 +848,6 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
           >
             Edit
           </button>
-          <button
-            type="button"
-            disabled={locked}
-            // Delete archives the todo with a 7-second Undo, using the same
-            // resolving write filing uses, so the item leaves the inbox for Done's
-            // Dropped tab, where it can be reopened. No confirm — it is recoverable.
-            onClick={() => void patch({ status: 'dropped' }, true)}
-            // Underline, not a colour or opacity change (issue #119). `brand-dark` was
-            // 2.18:1 as text on the dark card; `hover:opacity-80` — the obvious
-            // replacement — is 3.83:1, because fading a token tuned to sit just over
-            // 4.5:1 lands under it. A hover affordance that costs no contrast is the
-            // only kind these tokens can carry.
-            className={`${linkCls} text-ck-accent-text hover:underline`}
-          >
-            Delete
-          </button>
         </div>
         {/* The picked project's purpose and outcome (#262), read-only: filing an item under a
             project is the moment to check it belongs there. Edited on the project's own page,
@@ -884,6 +875,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
         {!compact && <>
           <span className={`${fieldCls} mt-3`}>Notes</span>
           <textarea
+            data-triage-notes
             value={notesDraft}
             disabled={locked}
             onChange={e => apply({ type: 'notes-draft', value: e.target.value })}
@@ -892,6 +884,7 @@ export function TriageCard({ todo, projects, contexts, tags: knownTags = [], onP
             className={`${inputCls} block min-h-16 w-full`}
             aria-label="Notes"
           />
+          <NoteLinks notes={notesDraft} />
           {/* Tags while clarifying, comma-separated as in the Edit sheet, with the tags already
               in use one tap away. Saved on blur or on a pick, non-resolving. */}
           <span className={`${fieldCls} mt-3`}>Tags</span>

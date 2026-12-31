@@ -65,6 +65,7 @@ export function ContextRename({ context, onRenamed }: {
 
   return (
     <form
+      data-hold-refresh
       onSubmit={e => { e.preventDefault(); void submit(false); }}
       className="mt-1 flex w-full flex-wrap items-center gap-2 text-sm"
     >

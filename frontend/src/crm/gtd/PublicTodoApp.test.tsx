@@ -213,6 +213,25 @@ describe('the pages on the collection layer, in public mode (#234)', () => {
     vi.mocked(api.listProjects).mockResolvedValue([PROJECT] as never);
   }
 
+  it('refreshes on return without changing a list behind the open More menu', async () => {
+    visit(`${BASE}/someday`);
+    await seed();
+    await bootApp();
+    await settle(TODO.title);
+    const { listTodos } = await import('./api');
+    vi.mocked(listTodos).mockClear().mockResolvedValue([]);
+    const more = host.querySelector<HTMLButtonElement>('nav[aria-label="Main lists"] button')!;
+    await act(async () => more.click());
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(listTodos).not.toHaveBeenCalled();
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(host.textContent).toContain(TODO.title);
+    await act(async () => more.click());
+    await act(async () => { window.dispatchEvent(new Event('pageshow')); });
+    expect(listTodos).toHaveBeenCalledTimes(1);
+    expect(host.textContent).not.toContain(TODO.title);
+  }, BOOT_TIMEOUT_MS);
+
   it('Someday renders through CollectionView and offers no saved views', async () => {
     // Saved views are authenticated team data: the menu's `api()` answers a 401 by sending the
     // tab to /login, which on this surface is a dead end for someone with only a link.
@@ -220,7 +239,7 @@ describe('the pages on the collection layer, in public mode (#234)', () => {
     await seed();
     await bootApp();
     await settle(TODO.title);
-    expect(host.querySelector('input[placeholder="Filter…"]'), 'the layer\'s search bar').not.toBeNull();
+    expect(host.querySelector('input[placeholder="Search list…"]'), 'the layer\'s search bar').not.toBeNull();
     expect(host.querySelector('table'), 'the layer\'s list view').not.toBeNull();
     expect(savedViewsMenu()).toBeNull();
   }, BOOT_TIMEOUT_MS);

@@ -24,6 +24,7 @@ vi.mock('../api', () => ({
   createProject: createProjectMock,
 }));
 
+import { editing } from '../refreshGuard';
 import { saveTriageLayout } from '../triageLayout';
 import { resetUndoQueue, takeAll } from '../undoQueue';
 import { TriageCard } from './TriageCard';
@@ -611,6 +612,15 @@ describe('step 2 — notes without leaving triage', () => {
     expect(printed).toHaveLength(0);
   });
 
+  it('lists the links in the notes as they are typed', () => {
+    render({ notes: 'no address yet' });
+    const links = () =>
+      [...container.querySelectorAll<HTMLAnchorElement>('[aria-label="Links in the notes"] a')].map((a) => a.href);
+    expect(links()).toEqual([]);
+    setValue(notesBox(), 'Quote at https://plumber.example/quote.');
+    expect(links()).toEqual(['https://plumber.example/quote']);
+  });
+
   it('writes nothing when the notes were never touched', async () => {
     render({ notes: 'unchanged' });
     unfocus(notesBox());
@@ -641,12 +651,13 @@ describe('step 2 — notes without leaving triage', () => {
     render();
     setValue(notesBox(), 'two minute job');
     unfocus(notesBox());
-    click(button('Took 2 minutes — Done ✓'));
+    click(button('2 min — Done ✓'));
     await settle();
 
     expect(updateTodoMock).toHaveBeenCalledWith(7, { notes: 'two minute job' });
     expect(updateTodoMock).toHaveBeenCalledWith(7, { status: 'done' });
     expect(onProcessed).toHaveBeenCalledTimes(1);
+    expect(editing()).toBe(false);
   });
 
   it('keeps the typed notes, and hands them to the Edit sheet, when the save fails', async () => {
@@ -985,7 +996,7 @@ describe('Delete, the card\'s discard (#299)', () => {
   it('archives the item through the resolving write and queues Undo', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     render();
-    const drop = [...container.querySelectorAll('button')].find(b => b.textContent === 'Delete');
+    const drop = [...container.querySelectorAll('button')].find(b => b.textContent === 'Delete ✕');
     if (!drop) throw new Error('no Delete button');
 
     setValue(notesBox(), 'not worth doing');
@@ -1149,11 +1160,14 @@ describe('a note is part of the triage decision', () => {
     updateTodoMock.mockRejectedValueOnce(new Error('notes too long'));
     render();
     setValue(notesBox(), 'x'.repeat(50));
+    expect(editing()).toBe(true);
     setValue(contextPicker(), '0');
     await settle();
 
     expect(updateTodoMock).toHaveBeenNthCalledWith(2, 7, { context: '@calls', status: 'next_action' });
     expect(onProcessed).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[data-spent][data-hold-refresh]')).not.toBeNull();
+    expect(editing()).toBe(false);
   });
 
   it('queues a second commit behind the first instead of racing it', async () => {
@@ -1345,11 +1359,23 @@ describe('compact triage', () => {
     }
     expect(container.querySelector('[data-project-purpose]')).toBeNull();
     expect(container.querySelector('.line-clamp-2')?.textContent).toBe('Call before noon');
-    for (const name of ['Took 2 minutes — Done ✓', 'Edit', 'Delete']) expect(button(name)).toBeTruthy();
+    for (const name of ['2 min — Done ✓', 'Delete ✕', 'Edit']) expect(button(name)).toBeTruthy();
     expect(container.querySelector('[aria-label="Set context and file this todo"]')).not.toBeNull();
     expect(container.textContent).toContain('Files it under To Do.');
     click(button('Edit'));
     await settle();
     expect(onEdit.mock.calls[0][0].notes).toBe('Call before noon');
+  });
+});
+
+describe('a context renamed or a project deleted on another device', () => {
+  it('reaches the Edit sheet even though neither moves updated_at', async () => {
+    const at = nextStamp();
+    render({ context: '@calls', project_id: 3, project_name: 'Kitchen remodel', updated_at: at });
+    render({ context: '@phone', project_id: null, project_name: null, updated_at: at });
+    click(button('Edit'));
+    await settle();
+    expect(onEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ context: '@phone', project_id: null, project_name: null }));
   });
 });

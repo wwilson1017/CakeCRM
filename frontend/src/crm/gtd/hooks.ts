@@ -1,6 +1,7 @@
 // Todo-GTD — shared page plumbing.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../../shared/toast';
+import { editing, saveRevision } from './refreshGuard';
 import { updateTodo } from './api';
 import type { Todo, TodoStatus } from './types';
 import { dropUndo, isCurrentSession, queueUndo, takeAll, takeEntry, type UndoEntry } from './undoQueue';
@@ -21,9 +22,12 @@ const REOPENED_REPEAT_MANY =
 // that page, but not for an undo: the pill outlives the shell (module state, see
 // undoQueue.ts), so a revert can land while the user is standing on a DIFFERENT list
 // than the one they completed from — and the todo has to reappear in its original
-// list, not merely on the server. Fired only by the undo path, so no other mutation's
-// refetch behaviour changes.
-const listListeners = new Set<() => void>();
+// list, not merely on the server.
+type RefreshKind = 'undo' | 'pull' | 'return';
+type Listener = (kind: RefreshKind) => void | Promise<void>;
+const listListeners = new Set<Listener>();
+// The weekly review clock refreshes with the page, but an undo leaves it alone.
+const refreshListeners = new Set<Listener>();
 
 // Where the Inbox's triage card should land next, set by an undo that put a filed item
 // back. Module state for the same reason the queue itself is: TodoShell unmounts on
@@ -36,21 +40,23 @@ let pendingInboxFocus: number | null = null;
 /** `focusInboxId` asks the Inbox to promote that todo to its triage card. */
 export function notifyTodosChanged(focusInboxId?: number) {
   if (focusInboxId !== undefined) pendingInboxFocus = focusInboxId;
-  listListeners.forEach(l => l());
+  listListeners.forEach(l => l('undo'));
 }
 
-/** Reload this page's list whenever `notifyTodosChanged()` fires. `useTodos` calls it
- *  for you; pages that keep their own fetch (Search, Project detail, Review) call it
- *  directly. The ref keeps the subscription stable across renders while still calling
- *  the latest reload. */
-export function useTodosChanged(reload: () => void) {
-  const reloadRef = useRef(reload);
-  useEffect(() => { reloadRef.current = reload; });
+/** Start the reads synchronously so a pull waits only for its own requests. */
+export async function refreshLists(quiet = false): Promise<void> {
+  if (editing()) return;
+  const kind = quiet ? 'return' : 'pull';
+  const reads = [refreshMeta(kind), ...[...listListeners, ...refreshListeners].map(load => load(kind))];
+  if (!quiet) await Promise.allSettled(reads);
+}
+
+export function useListRefresh(reload: Listener, onUndo = false) {
   useEffect(() => {
-    const listener = () => { reloadRef.current(); };
-    listListeners.add(listener);
-    return () => { listListeners.delete(listener); };
-  }, []);
+    const listeners = onUndo ? listListeners : refreshListeners;
+    listeners.add(reload);
+    return () => { listeners.delete(reload); };
+  }, [reload, onUndo]);
 }
 
 /** Forget any triage focus still waiting to be taken. For tests: `pendingInboxFocus` is
@@ -81,36 +87,61 @@ export function useInboxFocus(focus: (id: number) => void) {
 }
 
 /**
- * Load todos for a page. `refetchKey` re-runs the fetch when a page-level input
- * changes (e.g. the Done page's done|dropped toggle); reload() re-runs it after a
- * mutation. Unmounted or superseded responses are dropped, and the fetcher's signal is
- * aborted so a multi-page sweep (#295) stops fetching.
+ * A new key, mutation or undo replaces older reads immediately. A pull or return
+ * replaces them only on success, so a failed or interrupted refresh cannot lose
+ * the first load. Aborting superseded reads also stops multi-page sweeps (#295).
  */
+export function useListLoad<T>(
+  fetch: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void,
+  key: unknown = null, extra = false,
+) {
+  const [failed, setFailed] = useState(false);
+  const current = useRef({ fetch, apply });
+  useEffect(() => { current.current = { fetch, apply }; });
+
+  const reads = useRef(new Set<AbortController>());
+  // Insertion order is request order. Keep the accepted signal until replaced.
+  const invalidate = useCallback((before?: AbortController) => {
+    for (const read of reads.current) {
+      if (read === before) break;
+      read.abort();
+      reads.current.delete(read);
+    }
+  }, []);
+  const load = useCallback((kind?: RefreshKind) => {
+    const yields = kind === 'pull' || kind === 'return';
+    const revision = saveRevision();
+    if (!yields) invalidate();
+    const ctl = new AbortController();
+    reads.current.add(ctl);
+    const stale = () => ctl.signal.aborted || (yields && (revision !== saveRevision() || editing()));
+    return current.current.fetch(ctl.signal).then(value => {
+      if (stale()) {
+        reads.current.delete(ctl);
+        return;
+      }
+      current.current.apply(value);
+      invalidate(ctl);
+      setFailed(false);
+    }).catch(() => {
+      reads.current.delete(ctl);
+      if (kind !== 'return' && !extra && !stale()) setFailed(true);
+    });
+  }, [extra, invalidate]);
+  const reload = useCallback(() => { void load(); }, [load]);
+  useEffect(() => {
+    reload();
+    return () => invalidate();
+  }, [key, reload, invalidate]);
+  useListRefresh(load, !extra);
+  return { failed, reload, invalidate };
+}
+
 export function useTodos(
   fetcher: (signal: AbortSignal) => Promise<Todo[]>, refetchKey: unknown = null,
 ) {
   const [todos, setTodos] = useState<Todo[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [loadSeq, setLoadSeq] = useState(0);
-  const fetcherRef = useRef(fetcher);
-
-  useEffect(() => { fetcherRef.current = fetcher; });
-
-  useEffect(() => {
-    let cancelled = false;
-    const ctl = new AbortController();
-    fetcherRef.current(ctl.signal)
-      .then(result => {
-        if (cancelled) return;
-        setTodos(result);
-        setFailed(false);
-      })
-      .catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; ctl.abort(); };
-  }, [loadSeq, refetchKey]);
-
-  const reload = useCallback(() => { setLoadSeq(s => s + 1); }, []);
-  useTodosChanged(reload);
+  const { failed, reload } = useListLoad(fetcher, setTodos, refetchKey);
   return { todos, failed, reload };
 }
 

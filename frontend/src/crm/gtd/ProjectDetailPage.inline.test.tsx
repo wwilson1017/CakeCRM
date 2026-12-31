@@ -44,6 +44,7 @@ vi.mock('./api', () => ({
   markReviewDone: vi.fn(),
 }));
 
+import { refreshLists } from './hooks';
 import { ProjectDetailPage } from './ProjectDetailPage';
 import { ApiError } from '../../core/api/client';
 import { _resetForTesting as resetToasts, getToasts } from '../../shared/toast';
@@ -138,6 +139,32 @@ async function settle() {
 const refusal = (detail: string) => new ApiError(`API error 400: ${detail}`, 400, detail);
 
 describe('ProjectDetailPage — inline name edit (#232)', () => {
+  it('keeps a rename over a read started before it and skips returns while editing and saving', async () => {
+    await render();
+    let finish!: (items: never[]) => void;
+    listTodosMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    let save!: (p: TodoProject) => void;
+    updateProjectMock.mockReturnValueOnce(new Promise((r) => (save = r)));
+    let read!: Promise<void>;
+    await act(async () => {
+      read = refreshLists();
+    });
+    act(() => nameTrigger().click());
+    setValue(nameEditor()!, 'Q4 launch');
+    window.dispatchEvent(new Event('focus'));
+    expect(nameEditor()!.value).toBe('Q4 launch');
+    blur(nameEditor()!);
+    await settle();
+    window.dispatchEvent(new Event('focus'));
+    expect(listTodosMock).toHaveBeenCalledTimes(2);
+    await act(async () => save(project({ name: 'Q4 launch', updated_at: '2026-09-01T12:00:01Z' })));
+    await act(async () => {
+      finish([]);
+      await read;
+    });
+    expect(nameTrigger().textContent).toBe('Q4 launch');
+  });
+
   it('writes ONLY the name, adopts the response and revalidates the shared meta', async () => {
     updateProjectMock.mockResolvedValue(project({ name: 'Q4 launch' }));
     await render();
@@ -565,5 +592,17 @@ describe('ProjectDetailPage — add a next action (#292)', () => {
       { title: 'Email the caterer', status: 'next_action', project_id: 7 },
     );
     expect(addBox().value).toBe('');
+  });
+});
+
+describe('a project deleted on another device', () => {
+  it('goes from the page on a quiet refresh, instead of staying editable', async () => {
+    await render();
+    expect(nameTrigger()).not.toBeNull();
+    listProjectsMock.mockResolvedValue([]);
+    await act(async () => { await refreshLists(true); });
+    expect(nameTrigger()).toBeNull();
+    expect(container.querySelector('input[placeholder^="Add a next action"]')).toBeNull();
+    expect([...container.querySelectorAll('button')].some(b => b.textContent === 'Retry')).toBe(true);
   });
 });

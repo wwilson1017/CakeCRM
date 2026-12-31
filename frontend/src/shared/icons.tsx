@@ -31,6 +31,7 @@ export function IconPlus(p: IconProps) { return <Ico d="M12 5v14M5 12h14" {...p}
 export function IconSearch(p: IconProps) { return <Ico {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Ico>; }
 export function IconSettings(p: IconProps) { return <Ico {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Ico>; }
 export function IconArrowUp(p: IconProps) { return <Ico d="M12 19V5M5 12l7-7 7 7" {...p} />; }
+export function IconArrowUpDown(p: IconProps) { return <Ico d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16" {...p} />; }
 export function IconArrowRight(p: IconProps) { return <Ico d="M5 12h14M13 5l7 7-7 7" {...p} />; }
 export function IconArrowLeft(p: IconProps) { return <Ico d="M19 12H5M12 19l-7-7 7-7" {...p} />; }
 export function IconMail(p: IconProps) { return <Ico {...p}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></Ico>; }

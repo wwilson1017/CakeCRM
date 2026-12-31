@@ -9,14 +9,15 @@
 
 import { api, ApiError } from '../../core/api/client';
 import { TODO_API_BASE, TODO_WEB_API, isTodoPublicMode } from './publicMode';
+import { trackSave } from './refreshGuard';
 import { signedOut } from './session';
 import type { Todo, TodoFilters, TodoProject, TodoStatus } from './types';
 import { parseUTC } from './util';
 
 /** Path relative to the todo API root (e.g. '/todos', '/today', '/projects/3'). */
 function todoFetch<T = unknown>(sub: string, options: RequestInit = {}): Promise<T> {
-  if (!isTodoPublicMode) return api<T>(`${TODO_API_BASE}${sub}`, options);
-  return rawTodoFetch<T>(`${TODO_API_BASE}${sub}`, options);
+  const request = (isTodoPublicMode ? rawTodoFetch : api)<T>(`${TODO_API_BASE}${sub}`, options);
+  return options.method && options.method !== 'GET' ? trackSave(request) : request;
 }
 
 async function rawTodoFetch<T>(url: string, options: RequestInit): Promise<T> {
@@ -173,9 +174,9 @@ export function getFilters(): Promise<TodoFilters> {
 export function renameContext(
   old: string, next: string, merge = false,
 ): Promise<{ count: number; todo_ids: number[]; merged: boolean }> {
-  return api(`${TODO_API_BASE}/contexts/rename`, {
+  return trackSave(api(`${TODO_API_BASE}/contexts/rename`, {
     method: 'POST', body: JSON.stringify({ old, new: next, merge }),
-  });
+  }));
 }
 
 /** Whether a weekly review is due (#263). The full review packet rides the same

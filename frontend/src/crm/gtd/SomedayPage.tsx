@@ -6,6 +6,7 @@ import { TodoEditSheet } from './components/TodoEditSheet';
 import { useRowActions, useTodos } from './hooks';
 import { isTodoPublicMode } from './publicMode';
 import { EmptyState, LoadFailed, LoadingRows, TodoShell } from './TodoShell';
+import { useTodoSort } from './TodoSort';
 import type { Todo } from './types';
 import { useTodoMeta } from './useTodoMeta';
 
@@ -21,6 +22,7 @@ export function SomedayPage() {
   const { todos, failed, reload } = useTodos(signal => listTodos({ status: 'someday_maybe', all: true }, signal));
   const { toggleDone, toggleStar, setStatus, after } = useRowActions(reload);
   const { projects, filters } = useTodoMeta();
+  const { sorted, sortControl } = useTodoSort('someday');
   const [editTodo, setEditTodo] = useState<Todo | null>(null);
   const contexts = useStableContexts(filters?.contexts);
 
@@ -36,7 +38,7 @@ export function SomedayPage() {
     }, contexts),
     [toggleDone, toggleStar, setStatus, contexts],
   );
-  const items = todos ?? NO_TODOS;
+  const items = useMemo(() => sorted(todos ?? NO_TODOS), [sorted, todos]);
   const state = useCollectionState(config, items);
 
   return (
@@ -51,7 +53,8 @@ export function SomedayPage() {
           config={config}
           state={state}
           items={items}
-          searchPlaceholder="Filter…"
+          searchPlaceholder="Search list…"
+          beside={sortControl}
           savedViews={!isTodoPublicMode}
         />
       )}

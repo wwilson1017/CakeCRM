@@ -10,7 +10,7 @@ shots: [todos-contexts]
 
 {{shot:todos-contexts}}
 
-Use the **All contexts** list at the top right to show a single context.
+Use the **All contexts** list at the top to show a single context, and **Sort** beside it to order the todos inside each context. Each todo carries a label with its status.
 
 Press **Rename** beside a heading to rename that context on every todo at once, or to merge it into another. See [To Do](05-to-do.md) for how renaming and merging work.
 
@@ -28,4 +28,4 @@ A todo hidden by a **Bring back on** date still turns up in search, labelled wit
 
 ## Searching within a tab
 
-Most tabs also have their own box, such as **Search inbox…** or **Filter…**, which only narrows that tab. Someday, Done and Projects add **Filters** and **Views**, the same as the Contacts list.
+Most tabs also have their own box, such as **Search inbox…** or **Search list…**, which only narrows that tab. Someday, Done and Projects add **Filters** and **Views**, the same as the Contacts list.

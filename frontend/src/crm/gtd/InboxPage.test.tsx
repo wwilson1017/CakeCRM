@@ -112,7 +112,65 @@ async function clickUndoFiling(title: string) {
   await act(async () => { el.click(); });
 }
 
+describe('InboxPage refresh', () => {
+  it('keeps the default card when a newer capture comes in first', async () => {
+    await render();
+    listTodosMock.mockResolvedValue([SECOND, FIRST]);
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(listTodosMock).toHaveBeenCalledTimes(2);
+    expect(onCard()).toBe(FIRST.title);
+  });
+
+  it('refreshes on return after a filing whose reload failed', async () => {
+    await render();
+    listTodosMock.mockRejectedValueOnce(new Error('offline'));
+    await fileFromCard();
+    listTodosMock.mockResolvedValue([SECOND]);
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(onCard()).toBe(SECOND.title);
+  });
+
+  it('keeps unsaved notes through a late return and saves the same full edit payload', async () => {
+    await render();
+    let finish!: (items: Todo[]) => void;
+    listTodosMock.mockReturnValueOnce(new Promise(r => { finish = r; }));
+    window.dispatchEvent(new Event('focus'));
+    const button = (label: string) =>
+      [...container.querySelectorAll('button')].find(b => b.textContent?.trim() === label)!;
+    await act(async () => button('Edit').click());
+    const box = container.querySelector<HTMLTextAreaElement>('#gtd-notes')!;
+    const notes = 'Check https://example.org/quote';
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, notes);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.blur();
+    });
+    await act(async () => finish([SECOND]));
+    expect(onCard()).toBe(FIRST.title);
+    expect(container.querySelector('#gtd-notes')).toBe(box);
+    expect(box.value).toBe(notes);
+    expect(updateTodoMock).not.toHaveBeenCalled();
+    await act(async () => button('Save').click());
+    expect(updateTodoMock).toHaveBeenCalledWith(FIRST.id, {
+      title: FIRST.title, notes, status: 'inbox', context: '', tags: [], project_id: null,
+      star: false, due_date: '', bring_back_on: null, repeat: '', auto_star_on_due: false,
+    });
+  });
+});
+
 describe('InboxPage — undoing a filing (#231)', () => {
+  it('waits for an undone item the list has not got back yet', async () => {
+    listTodosMock.mockResolvedValue([FIRST]);
+    await render();
+    listTodosMock.mockResolvedValue([FIRST, SECOND]);
+    await act(async () => notifyTodosChanged(SECOND.id));
+    expect(onCard()).toBe(SECOND.title);
+  });
+
   it('promotes the restored item to the card instead of leaving it down the queue', async () => {
     await render();
     click(restRows()[0]); // triage "second captured", which is NOT the head

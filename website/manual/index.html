@@ -1160,6 +1160,9 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <li><strong>Work from your lists.</strong> <a href="#/todos/today">Today</a> shows what is due and starred. <a href="#/todos/to-do">To Do</a> shows next actions grouped by context.</li>
 <li><strong>Review weekly.</strong> The <a href="#/todos/done-and-review">Review</a> tab shows what needs attention.</li>
 </ol>
+<h2>Refresh a list</h2>
+<p>On a touch screen, pull down from the top of any GTD list and release to update the list, counts and menus. If the list fails to load, tap <strong>Retry</strong>.</p>
+<p>When you return to the app, it checks for changes quietly. If you're offline, you can still see the last list you loaded. Finish editing and close any open menus before refreshing.</p>
 <h2>Quick add</h2>
 <p>The <strong>Add to inbox</strong> box understands a few shortcuts. As you type, each one it recognises appears as a chip under the box.</p>
 <figure class="shot"><img data-shot="todos-quick-add" width="1400" height="954" alt="GTD basics screenshot"></figure>
@@ -1207,7 +1210,8 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <li><strong>Tags</strong> and <strong>Notes</strong> — anything else.</li>
 <li><strong>Links</strong> — a todo can point at a contact and a deal.</li>
 </ul>
-<p>Click a todo's title to open it and change any of these. For long notes, <strong>Open larger</strong> beside the box gives you a window-sized editor; Save puts the text back, Esc leaves it as it was.</p>
+<p>Click a todo's title to open it and change any of these. <strong>Done ✓</strong> at the bottom saves your changes and marks the todo done in one step. For long notes, <strong>Open larger</strong> beside the box gives you a window-sized editor; Save puts the text back, Esc leaves it as it was.</p>
+<p>Web addresses starting with <code>https://</code>, <code>http://</code> or <code>www.</code> appear below <strong>Notes</strong> as you type. Tap a link to open it in a new tab. Use <strong>Save</strong> to keep your edits.</p>
 <h2>Where a todo came from</h2>
 <p>A todo nobody typed into the app carries a small label: <strong>Baker</strong>, <strong>Observer</strong> (Baker noticed a promise in a conversation and filed it), <strong>Capture link</strong> or <strong>Telegram</strong>. Read a <strong>Capture link</strong> item before you act on it, because anyone with that link could have written it.</p>
 <h2>Undo</h2>
@@ -1267,14 +1271,15 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <li><strong>Someday</strong> — not now.</li>
 </ul>
 <p>Picking one saves nothing yet. The item stays on the card while you add detail.</p>
-<p>If the whole thing takes under two minutes, just do it and press <strong>Took 2 minutes — Done ✓</strong>.</p>
+<p>If the whole thing takes two minutes or less, just do it and press <strong>2 min — Done ✓</strong>. If it doesn't need doing at all, press <strong>Delete ✕</strong>: it moves to Done → Dropped, where you can reopen it, and <strong>Undo?</strong> brings it straight back. A todo is never erased.</p>
 <h2>02 Add detail (optional)</h2>
 <ul>
 <li><strong>Project</strong> — pick one, or choose <strong>+ New project…</strong>. On the Expanded card, the card shows that project's purpose and outcome, so you can check it is the right home.</li>
 <li><strong>Due date</strong> — only for a real deadline.</li>
 <li><strong>Bring back on</strong> — hides the todo until that day, then shows it on Today.</li>
 <li><strong>Notes</strong> and <strong>Tags</strong> — on the Expanded card only. Notes hold links, numbers, anything you will want when you do it; tags are comma-separated, like <code>errand, quick</code>, and the ones you already use show below the box. On the Compact card, any notes the item already has show under its title, and <strong>Edit</strong> reaches both.</li>
-<li><strong>Edit</strong> opens the full editor, once any note, date or tags you just changed have saved. <strong>Delete</strong> takes the item out of the inbox: it moves to Done → Dropped, where you can reopen it, and <strong>Undo?</strong> brings it straight back. A todo is never erased.</li>
+<li>Tap a web address below <strong>Notes</strong> to open it in a new tab. On the Compact card, open <strong>Edit</strong> to reach the links.</li>
+<li><strong>Edit</strong> opens the full editor, once any note, date or tags you just changed have saved.</li>
 </ul>
 <p>The card is <strong>Compact</strong> by default, so it fits on a phone screen. The <strong>Triage card</strong> choice at the bottom of the Inbox switches this device to <strong>Expanded</strong>, which adds notes, tags and the project's purpose and outcome to the card.</p>
 <p>Each field is labelled on the card, and each saves as you leave it. None of them takes the item out of the inbox.</p>
@@ -1300,8 +1305,9 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <li>Click the star to make it one of today's priorities.</li>
 <li>Click the title to edit it: status, context, project, dates, repeat, tags and notes.</li>
 </ul>
-<h2>Filtering</h2>
-<p>Type in <strong>Filter…</strong> to narrow the list, and use <strong>Filters</strong> to pick a context.</p>
+<h2>Filtering and sorting</h2>
+<p>Type in <strong>Search list…</strong> to narrow the list, and use <strong>Filters</strong> to pick a context.</p>
+<p><strong>Sort</strong> orders the todos inside each group by due date, newest, oldest or A–Z. Starred todos stay on top. Contexts, Waiting and Someday have the same dropdown, and each list remembers its own choice on that device.</p>
 <h2>Renaming a context</h2>
 <p>Press <strong>Rename</strong> beside a context heading to rename it on every todo at once, finished ones included. If the context you want has no heading here, pick it in the context filter and <strong>Rename</strong> appears beside the filter.</p>
 <p>If the new name already exists, nothing changes yet. The form offers <strong>Merge</strong>, which folds one context into the other. Merged todos cannot be told apart afterwards, so only merge when you mean it.</p>
@@ -1344,7 +1350,7 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 
 <p>Each item shows how long since it was last touched, so you can see what is ripe for a chase. Write who and what in the title, such as "Hannah Lee: signed order form for the fundraiser".</p>
 <p>When the thing arrives or it is your move again, press <strong>→ Next</strong>. That makes it a next action on your <a href="#/todos/to-do">To Do</a> list.</p>
-<p>Type in <strong>Filter…</strong> to narrow the list.</p>
+<p>Type in <strong>Search list…</strong> to narrow the list. <strong>Sort</strong> orders each section; <strong>Longest untouched</strong> puts the items most ripe for a chase first.</p>
 <h2>Someday</h2>
 <p>The <strong>Someday</strong> tab holds ideas and maybes that are not commitments yet.</p>
 <figure class="shot"><img data-shot="todos-someday" width="1400" height="954" alt="Waiting and Someday screenshot"></figure>
@@ -1352,6 +1358,7 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <ul>
 <li><strong>→ Next</strong> promotes an item to a next action when you are ready.</li>
 <li><strong>Filters</strong> narrows by context.</li>
+<li><strong>Sort</strong> orders the list by due date, newest, oldest or A–Z.</li>
 <li><strong>Views</strong> saves a search and filters for the whole team.</li>
 </ul>
 <p>Look through Someday during your weekly review. Promote what is ready and drop what no longer matters.</p>
@@ -1386,7 +1393,7 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <p><strong>Contexts</strong> lets you browse todos grouped by context, each heading with a count. Todos without one sit under <strong>No context</strong>.</p>
 <figure class="shot"><img data-shot="todos-contexts" width="1400" height="954" alt="Contexts and search screenshot"></figure>
 
-<p>Use the <strong>All contexts</strong> list at the top right to show a single context.</p>
+<p>Use the <strong>All contexts</strong> list at the top to show a single context, and <strong>Sort</strong> beside it to order the todos inside each context. Each todo carries a label with its status.</p>
 <p>Press <strong>Rename</strong> beside a heading to rename that context on every todo at once, or to merge it into another. See <a href="#/todos/to-do">To Do</a> for how renaming and merging work.</p>
 <h2>Choosing contexts</h2>
 <p>A context says where or how you can do something. By habit it starts with an at-sign, such as @calls, @computer, @errands or @office. When you set a context, the app offers the ones already in use, plus <strong>+ New context…</strong>.</p>
@@ -1395,7 +1402,7 @@ There is no undo, and a merged duplicate cannot be restored. Baker can do this t
 <p>The <strong>Search…</strong> box at the top right of the Todos page searches every todo, whatever its tab. Results appear on their own page under "Results for" what you typed, and the box keeps your search.</p>
 <p>A todo hidden by a <strong>Bring back on</strong> date still turns up in search, labelled with the day it comes back.</p>
 <h2>Searching within a tab</h2>
-<p>Most tabs also have their own box, such as <strong>Search inbox…</strong> or <strong>Filter…</strong>, which only narrows that tab. Someday, Done and Projects add <strong>Filters</strong> and <strong>Views</strong>, the same as the Contacts list.</p><nav class="pn"><a href="#/todos/done-and-review"><small>Previous</small>Done and Review</a><a class="next" href="#/todos/simple-list"><small>Next</small>The simple list</a></nav></article>
+<p>Most tabs also have their own box, such as <strong>Search inbox…</strong> or <strong>Search list…</strong>, which only narrows that tab. Someday, Done and Projects add <strong>Filters</strong> and <strong>Views</strong>, the same as the Contacts list.</p><nav class="pn"><a href="#/todos/done-and-review"><small>Previous</small>Done and Review</a><a class="next" href="#/todos/simple-list"><small>Next</small>The simple list</a></nav></article>
 <article data-route="todos/simple-list" data-title="The simple list" hidden><p class="crumb"><a href="#/">Manual</a> › <a href="#/todos/todo-modes">Todos</a></p><h1>The simple list</h1><p class="lead">The Todos page in Simple list mode: one table of todos with due dates and priorities.</p><p>When an admin sets the todo mode to <strong>Simple list</strong>, the Todos page becomes a single table. See <a href="#/todos/todo-modes">Todo modes</a>.</p>
 <figure class="shot"><img data-shot="todos-simple-list" width="1400" height="954" alt="The simple list screenshot"></figure>
 
