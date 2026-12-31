@@ -116,6 +116,24 @@ def test_merge_moves_fills_and_audits(pg_db):
     assert service.resolve_or_create_company_ids(['Duplicate Org']) == {'Duplicate Org': s}
 
 
+def test_company_merge_preserves_per_rep_activity(pg_db):
+    s = service.create_company("Kept Org")["id"]
+    a = service.create_company("Duplicate Org")["id"]
+    user_id = 2
+    pg_execute(
+        "INSERT INTO users (id, email, name, password_hash) VALUES (%s, 'rep@example.test', 'Rep', '!')",
+        (user_id,),
+    )
+    chatter_service.add_note("company", a, "Called", author_id=user_id)
+    before = service.get_analytics()["per_rep"]
+    author = next(row for row in before if row["user_id"] == user_id)
+    assert author["activity_count"] == 1
+    assert author["records_touched"] == 1
+
+    merge.merge_companies(s, a, actor_id=user_id, reason="same org")
+    assert service.get_analytics()["per_rep"] == before
+
+
 def test_chain_lifecycle_and_rename(pg_db):
     a, b, c = companies()
     contact = service.create_contact('Robin', company_id=b)['id']

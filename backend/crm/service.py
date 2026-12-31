@@ -3598,18 +3598,19 @@ def _shape_activity_types(rows: list[dict]) -> list[dict]:
 # Chatter rows that are NOT somebody's work, and must never inflate a rep's numbers.
 #
 #   1. System notes record automatic state changes, not customer contact.
-#   2. merge_deals COPIES the source deal's notes onto the target and leaves the
-#      originals in place on the archived source. Both copies are archived = 0, so
-#      filtering on that alone counts one person's note twice.
+#   2. merge_deals and merge_companies copy notes onto the survivor and leave the
+#      originals on the archived source. Both the original and the copy of a live
+#      note have archived = 0, so filtering on that alone counts the note twice.
 #
 # System notes use the same marker predicate as every contact/engagement reader.
 # Real-note merge copies are separately excluded to avoid double-credit. Their
-# prefix stays a bound parameter: a literal percent in parameterized SQL would
+# prefixes stay bound parameters: a literal percent in parameterized SQL would
 # be interpreted by psycopg2.
 _ACTIVITY_CHATTER_EXCLUSIONS = (
-    f" AND {last_contact.live_note_sql('ch')} AND ch.message NOT LIKE %s"
+    f" AND {last_contact.live_note_sql('ch')}"
+    " AND ch.message NOT LIKE %s AND ch.message NOT LIKE %s"
 )
-_MERGE_COPY_PATTERN = "[Merged from deal #%"
+_MERGE_COPY_PATTERNS = ("[Merged from deal #%", "[Merged from company #%")
 
 
 def _shape_per_rep(pipeline_rows: list[dict], activity_rows: list[dict]) -> list[dict]:
@@ -3804,8 +3805,7 @@ def get_analytics(days: int = 30, stale_days: int = 14, stale_limit: int = 8) ->
         LEFT JOIN users u ON u.id = acts.actor
         GROUP BY acts.actor, u.name, u.email
         """,
-        (start_dt, end_dt, start_dt, end_dt,
-         _MERGE_COPY_PATTERN),
+        (start_dt, end_dt, start_dt, end_dt, *_MERGE_COPY_PATTERNS),
     )
 
     daily = _fill_activity_daily(daily_rows, days, today=today)
