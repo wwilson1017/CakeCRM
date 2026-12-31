@@ -318,14 +318,15 @@ def test_reps_are_ranked_on_records_touched_not_raw_count():
 
 def test_activity_sql_excludes_housekeeping_and_merge_copies():
     """Two chatter writers are not somebody's work: provenance confirmations (which
-    insert directly, bypassing add_note) and merge_deals' copies (which leave the
-    originals on the archived source, so both sides read archived = 0). Since #239 the
-    first is the whole housekeeping family — archive and restore audit notes too."""
+    insert directly, bypassing add_note) and the merge copies made by merge_deals and
+    merge_companies (which leave the originals on the archived source, so both sides
+    read archived = 0). Since #239 the first is the whole housekeeping family —
+    archive and restore audit notes too."""
     from crm import last_contact
     assert crm._ACTIVITY_CHATTER_EXCLUSIONS.startswith(
         " AND " + last_contact.live_note_sql("ch")
     )
-    assert crm._MERGE_COPY_PATTERN == "[Merged from deal #%"
+    assert crm._MERGE_COPY_PATTERNS == ("[Merged from deal #%", "[Merged from company #%")
 
 
 def test_like_patterns_are_bound_not_inlined(captured_sql):
@@ -334,7 +335,7 @@ def test_like_patterns_are_bound_not_inlined(captured_sql):
     exactly once, by booting the app against a real database; this keeps it found.
 
     The assertion is on the STATEMENT: every % in it must belong to a %s
-    placeholder, and the merge-copy pattern must arrive as a parameter instead. The
+    placeholder, and both merge-copy patterns must arrive as parameters. The
     system-note marker carries no `%`.
     """
     crm.get_analytics()
@@ -344,7 +345,8 @@ def test_like_patterns_are_bound_not_inlined(captured_sql):
     assert "%" not in activity_sql.replace("%s", "")
     assert "NOT ch.system_note" in activity_sql
     assert "starts_with" not in activity_sql
-    assert crm._MERGE_COPY_PATTERN in params
+    assert activity_sql.count("ch.message NOT LIKE %s") == 2
+    assert all(pattern in params for pattern in crm._MERGE_COPY_PATTERNS)
 
 
 def test_analytics_reports_per_rep(monkeypatch):
