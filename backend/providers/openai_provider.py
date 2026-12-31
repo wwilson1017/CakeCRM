@@ -157,14 +157,11 @@ class OpenAIProvider(AIProvider):
         tool_calls: list[dict] = []
 
         try:
-            # Newer models (o-series, gpt-5.x) require max_completion_tokens
-            uses_completion_tokens = self.model.startswith(("o1", "o3", "o4", "gpt-5"))
-            token_param = "max_completion_tokens" if uses_completion_tokens else "max_tokens"
             kwargs = {
                 "model": self.model,
                 "messages": api_messages,
                 "stream": True,
-                token_param: 16384,
+                "max_completion_tokens": 16384,
             }
             if openai_tools:
                 kwargs["tools"] = openai_tools
