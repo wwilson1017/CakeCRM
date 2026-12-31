@@ -4,9 +4,9 @@ uvicorn[standard]==0.42.0
 python-dotenv==1.2.2
 python-jose[cryptography]==3.5.0
 bcrypt==4.3.0
-cryptography==46.0.6
+cryptography==51.0.1
 keyring==25.7.0
-python-multipart==0.0.22
+python-multipart==0.0.37
 pyotp==2.9.0
 qrcode[pil]==8.2
 
@@ -55,7 +55,7 @@ google-auth-httplib2==0.4.0
 # contract: qrcode could drop it and this feature would break with no requirements change.
 # Imported LAZILY inside core/thumbnails.py functions, so the CI import check (which runs
 # with no DATABASE_URL) and a minimal install never pay for PIL.
-pillow==12.3.0
+pillow==13.0.0
 
 # Connect your own AI (#322): the official MCP SDK v2 serves /mcp (stateless JSON over
 # Streamable HTTP) and the OAuth 2.1 authorization-server handlers. Not FastMCP.
