@@ -11,7 +11,7 @@ with a sales assistant that works your pipeline for you.
 
 **Website:** [mycakecrm.com](https://mycakecrm.com) · **Manual:** [mycakecrm.com/manual](https://mycakecrm.com/manual/)
 
-> **Status: v0.1.** Everything below is built and running on the public demo the
+> **Status: v0.2.** Everything below is built and running on the public demo the
 > screenshots come from. Found a bug, or want something it doesn't do yet? Open an
 > issue.
 
@@ -87,6 +87,12 @@ Three screens your people will actually use, and an assistant that handles the b
 - CSV import, custom fields, lead scoring, analytics dashboard
 - Accounts for your whole team: admin/member roles, an owner on every record, and
   "Mine vs Everyone" filters on the lists, the board and the dashboard
+- Reminders, one-time or repeating, delivered in the app or by Telegram
+- Merge a duplicate company into the survivor, with a preview first
+- Built-in backups: download a checked backup from Settings, or have a daily copy sent
+  to your own S3-compatible bucket, optionally encrypted
+- Connect your own AI assistant over MCP (OAuth sign-in or a personal token) — no AI
+  key on the install needed
 - PostgreSQL storage — the Railway template provisions it automatically; locally
   `python run.py` starts it via Docker Compose
 
@@ -95,7 +101,9 @@ Three screens your people will actually use, and an assistant that handles the b
   you have open
 - Full CRM tool access with write confirmations: search, create, update, log
   activities, move deals
-- **Talk to your CRM from your phone via Telegram**
+- **Talk to your CRM from your phone via Telegram**, or hold to talk in the app;
+  attach or take a photo and Baker can read it
+- Turns a lead list into companies, contacts and deals in one step
 - Proactive heartbeat: stale-deal nudges, untouched-lead alerts, daily pipeline
   digest — delivered by push notification or Telegram
 - **Gmail, read + draft only**: drafts client emails into your Drafts folder for
@@ -282,7 +290,7 @@ under the DCO (`Signed-off-by`).
 
 ## Backups and restore
 
-## Download a backup
+### Download a backup
 
 Open Settings → Workspace → **Backups** and press **Download backup now**. CakeCRM makes a
 full PostgreSQL custom-format dump and checks it with `pg_restore --list` before offering
@@ -291,7 +299,7 @@ Only admins can use this card or download backups. One backup is made at a time;
 already running, try again in a minute. Browser downloads buffer the file in memory, so use
 the bucket copy for large databases.
 
-## Daily off-site copy
+### Daily off-site copy
 
 Enter the endpoint URL, bucket, region, access key ID, secret key and optional path prefix
 for your own S3-compatible storage. The region defaults to `us-east-1`; for R2 use `auto`.
@@ -312,7 +320,7 @@ when the upload itself succeeded.
 bucket. Clearing CRM data keeps backup settings and history. Changing the bucket, endpoint,
 region or prefix starts a new backup history. Downloads do not count as off-site uploads.
 
-## Optional passphrase
+### Optional passphrase
 
 Set a backup passphrase (at least 8 characters) to encrypt downloads and uploads in the
 standard age format, with a `.dump.age` filename. Without one, backups work as plain `.dump`
@@ -321,7 +329,7 @@ Changing or removing it affects future files only; keep older passphrases for ol
 If the install's encryption key changes, re-enter the backup passphrase before making
 another encrypted backup; CakeCRM will not silently make a plain backup instead.
 
-## Restore into a fresh database
+### Restore into a fresh database
 
 Install the standard `age` command if the backup is encrypted, and PostgreSQL client tools
 at least as new as the client that made the dump (the Docker image uses version 18). Restore

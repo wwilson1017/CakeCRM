@@ -70,7 +70,7 @@ logscrub.install()
 # leak the token into application logs — quiet httpx to WARNING.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 # Request-ID context variable for log tracing
 request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
