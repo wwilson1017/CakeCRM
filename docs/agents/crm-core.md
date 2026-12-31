@@ -307,9 +307,9 @@
   provenance, archive, restore, closed-on, lost reason and deal/company merge announcements.
   It is idempotent, including nested copies; a historical human note starting with one of
   those exact prefixes remains an accepted backfill ambiguity. New real notes with those
-  words count normally. The per-rep bound `NOT LIKE '[Merged from deal #%'` remains to
-  avoid double-credit for copies of REAL notes; extending it to company copies is out of
-  scope. No new index, frontend schema version or collection-storage version is needed.
+  words count normally. The per-rep bound `NOT LIKE` terms (`_MERGE_COPY_PATTERNS`:
+  `[Merged from deal #%` and, since #361, `[Merged from company #%`) remain to avoid
+  double-credit for copies of REAL notes. No new index, frontend schema version or collection-storage version is needed.
   **Closed on (#279, port of cake_os #3642).** `deals.closed_on` is a nullable `DATE`: the
   day a Won deal actually closed, distinct from `expected_close_date` (the forecast, now
   labelled "Forecasted close date" everywhere; column, API field and the `closeDate` facet key
